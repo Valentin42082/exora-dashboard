@@ -4,3 +4,43 @@
 @media(max-width:1100px){.page-content{padding:28px 24px}.topbar{padding:0 24px}.modules-grid{grid-template-columns:repeat(2,1fr)}.quick-modules{grid-template-columns:repeat(2,1fr)}.hero-orb{right:7%}}
 @media(max-width:800px){.sidebar{transform:translateX(-100%);transition:transform .25s ease;box-shadow:20px 0 60px #0008}.sidebar.sidebar-open{transform:translateX(0)}.sidebar-close,.mobile-menu{display:grid}.main-area{margin-left:0}.topbar{height:60px;padding:0 17px}.page-content{padding:25px 17px}.content-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}.hero-orb{right:2%;opacity:.5}.welcome-content{max-width:70%}.module-toolbar{align-items:stretch;flex-direction:column}.search-box{width:100%}.filter-pills{overflow:auto;flex-wrap:nowrap}.filter-pills button{white-space:nowrap}.page-heading h1{font-size:24px}}
 @media(max-width:520px){.page-content{padding:20px 13px}.page-heading{align-items:flex-start}.help-button{font-size:0;padding:9px}.help-button svg{width:17px;height:17px}.welcome-banner{padding:23px 19px;min-height:190px}.welcome-content{max-width:100%}.welcome-content h2{font-size:25px}.welcome-content p{max-width:230px;line-height:1.5}.hero-orb{right:-55px;opacity:.22}.stats-grid{gap:8px}.stat-card{padding:12px;min-height:115px}.stat-value{font-size:20px}.modules-grid{grid-template-columns:1fr}.quick-modules{grid-template-columns:1fr}.updated{font-size:0}.footer{gap:10px;flex-direction:column}.coming-panel{padding:55px 15px}.coming-note{line-height:1.5}.topbar-right{gap:9px}.environment{font-size:8px}}
+
+
+/* Discord OAuth2 entry and real server picker */
+.auth-page{min-height:100vh;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:30px 24px 20px;background:radial-gradient(ellipse at 50% 35%,#211b3c 0%,#101322 42%,#090b14 78%)}
+.auth-glow{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(100px);opacity:.16;pointer-events:none}
+.auth-glow-a{background:#8764ff;top:8%;left:-180px}.auth-glow-b{background:#387dff;right:-190px;bottom:0}
+.auth-brand{width:min(1120px,100%);display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.auth-brand>span{font:700 25px 'Space Grotesk';letter-spacing:-1.2px}.brand-dot{color:#a48aff}
+.auth-card{position:relative;z-index:1;width:min(460px,100%);margin:auto;padding:43px 42px 35px;text-align:center;border:1px solid #a48aff2b;border-radius:22px;background:linear-gradient(145deg,#171b2cF2,#111523F2);box-shadow:0 28px 100px #0007}
+.auth-emblem{width:78px;height:78px;margin:0 auto 25px;position:relative;border-radius:24px;display:grid;place-items:center;color:#e3d9ff;background:linear-gradient(145deg,#8c6bff,#4e57b8);box-shadow:0 12px 45px #8065ff55;transform:rotate(-5deg)}
+.auth-spark{position:absolute;right:-10px;top:-10px;color:#c5b4ff;transform:rotate(5deg)}
+.auth-card h1,.server-content h1{font:600 36px/1.12 'Space Grotesk';letter-spacing:-1.5px;margin:13px 0}
+.auth-card h1 em,.server-content h1 em{font-style:normal;color:#a994ff}
+.auth-description,.server-intro{font-size:13px;line-height:1.7;color:#9da5bd;margin:0 auto 25px;max-width:350px}
+.discord-login{width:100%;height:50px;border:0;border-radius:11px;background:#5865f2;color:white;display:flex;align-items:center;justify-content:center;gap:11px;font-size:13px;font-weight:700;box-shadow:0 8px 25px #5865f233;transition:transform .18s,filter .18s}
+.discord-login:hover{filter:brightness(1.1);transform:translateY(-1px)}.discord-login svg{width:21px;height:21px}.discord-login>svg:last-child{width:16px;margin-left:auto}
+.auth-security{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;color:#79839f;font-size:10px}.auth-security svg{color:#68d6a8}
+.auth-footer{position:relative;z-index:1;color:#66708a;font-size:10px;padding-top:25px}
+.auth-error{padding:11px 12px;margin:0 0 15px;border:1px solid #ff7b8b44;border-radius:9px;background:#ff657b12;color:#ffabb5;font-size:11px;line-height:1.5;text-align:left}
+.loading-card{margin:auto}.loading-card h1{font-size:22px}.loading-card p{color:#929ab2;font-size:12px}.loader{width:24px;height:24px;border:2px solid #ffffff20;border-top-color:#a994ff;border-radius:50%;margin:24px auto;animation:exora-spin .8s linear infinite}@keyframes exora-spin{to{transform:rotate(360deg)}}
+.server-page{align-items:stretch}.server-page .auth-brand{margin:0 auto}
+.user-chip{margin-left:auto;display:flex;align-items:center;gap:9px;padding:5px 8px 5px 5px;border:1px solid var(--line);border-radius:30px;background:#171c2b;color:#dfe3f2;font-size:11px}
+.user-chip img,.user-fallback{width:29px;height:29px;border-radius:50%;object-fit:cover}.user-fallback{display:grid;place-items:center;background:#6654b4;font-weight:700}.user-chip button{border:0;background:transparent;color:#9ca5bd;display:grid;place-items:center;padding:5px}
+.server-content{width:min(900px,100%);margin:90px auto 50px;position:relative;z-index:1}.server-content h1{font-size:40px}.server-intro{max-width:none;margin:0;color:#9da5bd}
+.server-count{display:flex;align-items:center;gap:8px;margin:28px 0 14px;color:#b9a8ff;font-size:11px;font-weight:600}
+.real-guild-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.real-guild{position:relative;display:flex;align-items:center;gap:13px;min-width:0;padding:15px;text-align:left;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#171c2c,#111522);transition:.18s}
+.real-guild:hover{border-color:#9c80ff66;transform:translateY(-1px)}.real-guild.selected{border-color:#9d82ff;background:#8b6bff16;box-shadow:0 0 0 2px #9d82ff20}
+.guild-icon,.guild-placeholder{width:43px;height:43px;flex-shrink:0;border-radius:14px;object-fit:cover}.guild-placeholder{display:grid;place-items:center;background:#282c48;color:#c2b2ff;font:600 18px 'Space Grotesk'}
+.guild-name{font-size:12px;font-weight:600;color:#e6e8f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.guild-permission{position:absolute;left:71px;bottom:12px;color:#7f89a5;font-size:9px}
+.guild-check{color:#9380d8;display:grid;place-items:center}
+.no-guilds{padding:45px 20px;text-align:center;border:1px dashed #7e72a344;border-radius:14px;background:#111624;color:#9c8bd8}
+.no-guilds strong{display:block;color:#e6e8f4;margin-top:12px;font-size:14px}.no-guilds p{max-width:420px;margin:8px auto 0;color:#929ab2;font-size:11px;line-height:1.6}
+.selected-notice{display:flex;align-items:center;gap:10px;margin-top:17px;padding:13px 14px;border:1px solid #55d5a333;border-radius:10px;background:#55d5a30c;color:#a5e8ce;font-size:11px;line-height:1.5}.selected-notice svg{flex-shrink:0}.selected-notice strong{color:#d3f5e6}
+.server-actions{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.refresh-button,.continue-button{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:9px;font-size:11px;font-weight:600}
+.refresh-button{border:1px solid var(--line);background:#171c2b;color:#aab2c9}.continue-button{border:0;background:#9c83ff;color:#151126}
+.server-content>.auth-security{justify-content:flex-start;margin-top:30px}
+@media(max-width:600px){.auth-page{padding:20px 15px}.auth-card{padding:34px 22px;margin:75px auto}.auth-card h1{font-size:31px}.server-content{margin:65px auto 30px}.server-content h1{font-size:34px}.real-guild-grid{grid-template-columns:1fr}.user-chip>span:not(.user-fallback){display:none}.server-intro{font-size:12px}}
