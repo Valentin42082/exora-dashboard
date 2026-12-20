@@ -14,6 +14,7 @@ function guildIcon(guild) {
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, guilds: [], error: "" });
   const [selectedGuild, setSelectedGuild] = useState(null);
+  const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -48,6 +49,22 @@ export default function App() {
   const login = () => { window.location.href = "/api/auth/login"; };
   const logout = () => { window.location.href = "/api/auth/logout"; };
 
+  async function connectSelectedGuild() {
+    if (!selectedGuild || apiState.loading) return;
+    setApiState({ loading: true, error: "", data: null });
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id), {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Erreur API (" + response.status + ")");
+      setApiState({ loading: false, error: "", data });
+    } catch (error) {
+      setApiState({ loading: false, error: error.message || "Impossible de joindre Exora.", data: null });
+    }
+  }
+
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
 
   if (!auth.authenticated) return <main className="auth-page">
@@ -74,7 +91,7 @@ export default function App() {
       <div className="server-count"><Server size={16}/> {auth.guilds.length} serveur{auth.guilds.length > 1 ? "s" : ""} accessible{auth.guilds.length > 1 ? "s" : ""}</div>
       {auth.guilds.length ? <div className="real-guild-grid">{auth.guilds.map(guild => {
         const icon = guildIcon(guild);
-        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => setSelectedGuild(guild)}>
+        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setApiState({ loading: false, error: "", data: null }); }}>
           {icon ? <img className="guild-icon" src={icon} alt=""/> : <span className="guild-placeholder">{guild.name.slice(0, 1).toUpperCase()}</span>}
           <span className="guild-name">{guild.name}</span>
           <span className="guild-permission">{guild.owner ? "Propriétaire" : "Gestionnaire"}</span>
@@ -82,7 +99,9 @@ export default function App() {
         </button>;
       })}</div> : <div className="no-guilds"><Server size={25}/><strong>Aucun serveur disponible</strong><p>Ton compte doit être propriétaire du serveur ou posséder la permission « Gérer le serveur » ou « Administrateur ».</p></div>}
       {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. La prochaine étape connectera ce serveur à l'API du bot Exora.</span></div>}
-      <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={() => alert("La connexion de ce serveur à l'API Exora sera ajoutée à la prochaine étape.")}>Continuer <ArrowRight size={16}/></button>}</div>
+      {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
+      {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
+      <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>
       <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>
     </section>
     <footer className="auth-footer">© 2026 Exora · Control Center</footer>
