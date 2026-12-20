@@ -98,7 +98,7 @@ export default function App() {
           <span className="guild-check">{selectedGuild?.id === guild.id ? <Check size={16}/> : <ChevronRight size={16}/>}</span>
         </button>;
       })}</div> : <div className="no-guilds"><Server size={25}/><strong>Aucun serveur disponible</strong><p>Ton compte doit être propriétaire du serveur ou posséder la permission « Gérer le serveur » ou « Administrateur ».</p></div>}
-      {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. La prochaine étape connectera ce serveur à l'API du bot Exora.</span></div>}
+      {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
       <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>
