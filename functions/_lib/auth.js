@@ -63,6 +63,11 @@ export function json(data, status = 200, headers = {}) {
   });
 }
 
-export function redirect(location, headers = {}) {
-  return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store", ...headers } });
+export function redirect(location, extraHeaders = {}) {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const [name, value] of Object.entries(extraHeaders)) {
+    if (Array.isArray(value)) value.forEach(item => headers.append(name, item));
+    else headers.set(name, value);
+  }
+  return new Response(null, { status: 302, headers });
 }
