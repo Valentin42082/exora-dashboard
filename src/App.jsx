@@ -16,6 +16,8 @@ export default function App() {
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
   const [savingModule, setSavingModule] = useState("");
+  const [savingModeration, setSavingModeration] = useState(false);
+  const [moderationMessage, setModerationMessage] = useState("");
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -90,6 +92,69 @@ export default function App() {
       setApiState(current => ({ ...current, error: error.message || "Impossible d'enregistrer ce module." }));
     } finally {
       setSavingModule("");
+    }
+  }
+
+  async function saveModerationSettings(event) {
+    event.preventDefault();
+    if (!selectedGuild || !apiState.data || savingModeration) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const alertChannel = String(values.get("alert_channel_id") || "");
+    const payload = {
+      mod_logs: {
+        log_channel_id: String(values.get("log_channel_id") || ""),
+        include_ai_logs: values.has("include_ai_logs"),
+      },
+      anti_raid: {
+        enabled: values.has("anti_raid_enabled"),
+        join_limit: Number(values.get("raid_join_limit")),
+        window_sec: Number(values.get("raid_window_sec")),
+        alert_channel_id: alertChannel,
+      },
+      anti_spam: {
+        enabled: values.has("anti_spam_enabled"),
+        msg_limit: Number(values.get("spam_msg_limit")),
+        window_sec: Number(values.get("spam_window_sec")),
+        delete_msg: values.has("spam_delete_msg"),
+        alert_channel_id: alertChannel,
+      },
+      anti_pub: {
+        enabled: values.has("anti_pub_enabled"),
+        allow_staff: values.has("anti_pub_allow_staff"),
+        delete_msg: values.has("anti_pub_delete_msg"),
+        alert_channel_id: alertChannel,
+      },
+    };
+    setSavingModeration(true);
+    setModerationMessage("");
+    setApiState(current => ({ ...current, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/config", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ module_settings: payload }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement impossible (" + response.status + ")");
+      setApiState(current => ({
+        ...current,
+        data: {
+          ...current.data,
+          config: {
+            ...current.data.config,
+            module_settings: data.config,
+            security: data.security,
+          },
+        },
+      }));
+      setModerationMessage("Les paramètres de modération ont bien été enregistrés sur Exora.");
+    } catch (error) {
+      setApiState(current => ({ ...current, error: error.message || "Impossible d'enregistrer la modération." }));
+    } finally {
+      setSavingModeration(false);
     }
   }
 
@@ -168,6 +233,59 @@ export default function App() {
             </article>;
           })}
         </div>
+      </section>}
+      {apiState.data && <section className="moderation-settings">
+        <div className="section-heading">
+          <div><h3>Configuration de la modération</h3><p>Personnalise les journaux et les protections de ton serveur.</p></div>
+          <span className="updated"><span className="live-dot"/> Paramètres Exora</span>
+        </div>
+        {(() => {
+          const settings = apiState.data.config?.module_settings || {};
+          const security = apiState.data.config?.security || {};
+          const channels = (apiState.data.channels || []).filter(channel => ["text", "news"].includes(String(channel.type).toLowerCase()));
+          const channelOptions = (selected) => <>
+            <option value="">Aucun salon</option>
+            {channels.map(channel => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+          </>;
+          return <form className="moderation-form" onSubmit={saveModerationSettings}>
+            <div className="moderation-panel">
+              <div className="moderation-panel-heading"><span className="moderation-panel-icon">📜</span><div><h4>Journaux de modération</h4><p>Choisis où Exora publie les actions de modération.</p></div></div>
+              <label className="setting-field"><span>Salon des logs</span><select name="log_channel_id" defaultValue={settings.mod_logs?.log_channel_id || ""}>{channelOptions(settings.mod_logs?.log_channel_id)}</select></label>
+              <label className="setting-check"><input type="checkbox" name="include_ai_logs" defaultChecked={settings.mod_logs?.include_ai_logs !== false}/><span>Inclure les événements de modération liés à l'IA</span></label>
+            </div>
+            <div className="moderation-panel">
+              <div className="moderation-panel-heading"><span className="moderation-panel-icon">🚨</span><div><h4>Salon des alertes de sécurité</h4><p>Salon commun aux protections anti-raid, anti-spam et anti-publicité.</p></div></div>
+              <label className="setting-field"><span>Salon des alertes</span><select name="alert_channel_id" defaultValue={security.alert_channel_id ? String(security.alert_channel_id) : settings.anti_raid?.alert_channel_id || ""}>{channelOptions(security.alert_channel_id)}</select></label>
+            </div>
+            <div className="moderation-panel">
+              <div className="moderation-panel-heading"><span className="moderation-panel-icon">🛡️</span><div><h4>Protection anti-raid</h4><p>Détecte les arrivées inhabituelles de membres.</p></div></div>
+              <label className="setting-check"><input type="checkbox" name="anti_raid_enabled" defaultChecked={settings.anti_raid?.enabled !== false}/><span>Activer la protection anti-raid</span></label>
+              <div className="setting-fields-row">
+                <label className="setting-field"><span>Arrivées maximum</span><input type="number" name="raid_join_limit" min="2" max="50" defaultValue={settings.anti_raid?.join_limit ?? 6}/></label>
+                <label className="setting-field"><span>Fenêtre (secondes)</span><input type="number" name="raid_window_sec" min="3" max="120" defaultValue={settings.anti_raid?.window_sec ?? 12}/></label>
+              </div>
+            </div>
+            <div className="moderation-panel">
+              <div className="moderation-panel-heading"><span className="moderation-panel-icon">💬</span><div><h4>Protection anti-spam</h4><p>Détecte les envois répétés de messages.</p></div></div>
+              <label className="setting-check"><input type="checkbox" name="anti_spam_enabled" defaultChecked={settings.anti_spam?.enabled !== false}/><span>Activer la protection anti-spam</span></label>
+              <div className="setting-fields-row">
+                <label className="setting-field"><span>Messages maximum</span><input type="number" name="spam_msg_limit" min="2" max="30" defaultValue={settings.anti_spam?.msg_limit ?? 5}/></label>
+                <label className="setting-field"><span>Fenêtre (secondes)</span><input type="number" name="spam_window_sec" min="2" max="60" defaultValue={settings.anti_spam?.window_sec ?? 7}/></label>
+              </div>
+              <label className="setting-check"><input type="checkbox" name="spam_delete_msg" defaultChecked={settings.anti_spam?.delete_msg !== false}/><span>Supprimer les messages détectés comme spam</span></label>
+            </div>
+            <div className="moderation-panel">
+              <div className="moderation-panel-heading"><span className="moderation-panel-icon">🔗</span><div><h4>Protection anti-publicité</h4><p>Contrôle les invitations et les publicités non autorisées.</p></div></div>
+              <label className="setting-check"><input type="checkbox" name="anti_pub_enabled" defaultChecked={settings.anti_pub?.enabled !== false}/><span>Activer la protection anti-publicité</span></label>
+              <label className="setting-check"><input type="checkbox" name="anti_pub_allow_staff" defaultChecked={settings.anti_pub?.allow_staff !== false}/><span>Autoriser les invitations publiées par le staff</span></label>
+              <label className="setting-check"><input type="checkbox" name="anti_pub_delete_msg" defaultChecked={settings.anti_pub?.delete_msg !== false}/><span>Supprimer les publicités détectées</span></label>
+            </div>
+            <div className="moderation-save-row">
+              <span className="moderation-feedback">{moderationMessage}</span>
+              <button className="moderation-save-button" type="submit" disabled={savingModeration}>{savingModeration ? "Enregistrement..." : "Enregistrer les paramètres"} <ArrowRight size={15}/></button>
+            </div>
+          </form>;
+        })()}
       </section>}
       <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>
       <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>
