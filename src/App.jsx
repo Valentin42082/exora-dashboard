@@ -15,6 +15,7 @@ export default function App() {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, guilds: [], error: "" });
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
+  const [savingModule, setSavingModule] = useState("");
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -65,6 +66,49 @@ export default function App() {
     }
   }
 
+  async function toggleModule(moduleKey) {
+    if (!selectedGuild || !apiState.data || savingModule) return;
+    const currentModules = apiState.data.config?.modules || {};
+    const nextValue = !currentModules[moduleKey];
+    setSavingModule(moduleKey);
+    setApiState(current => ({ ...current, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/modules", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [moduleKey]: nextValue }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement impossible (" + response.status + ")");
+      setApiState(current => ({
+        ...current,
+        data: { ...current.data, config: { ...current.data.config, modules: data.modules } },
+      }));
+    } catch (error) {
+      setApiState(current => ({ ...current, error: error.message || "Impossible d'enregistrer ce module." }));
+    } finally {
+      setSavingModule("");
+    }
+  }
+
+  const moduleLabels = {
+    lovecalc: ["Calculateur d'amour", "Jeu de compatibilité entre membres.", "Communauté"],
+    ai_auto_reply: ["Réponses IA", "Réponses automatiques de l'assistant Exora.", "Intelligence artificielle"],
+    ai_nsfw_guard: ["Protection IA", "Détection et protection contre les contenus inappropriés.", "Intelligence artificielle"],
+    mod_logs: ["Logs de modération", "Historique des actions et événements de modération.", "Modération"],
+    tickets_enabled: ["Tickets", "Système de support et de tickets.", "Communauté"],
+    giveaways_enabled: ["Giveaways", "Organisation de concours et tirages au sort.", "Communauté"],
+    youtube_alerts: ["Alertes YouTube", "Annonce les nouvelles vidéos sur Discord.", "Notifications"],
+    anti_raid: ["Anti-raid", "Protection contre les arrivées massives.", "Sécurité"],
+    anti_spam: ["Anti-spam", "Protection contre les messages répétitifs.", "Sécurité"],
+    anti_pub: ["Anti-publicité", "Filtrage des publicités et invitations.", "Sécurité"],
+    reaction_roles: ["Rôles réactions", "Attribution de rôles via les réactions.", "Communauté"],
+    birthdays: ["Anniversaires", "Annonces automatiques des anniversaires.", "Communauté"],
+    temp_voice: ["Salons vocaux temporaires", "Création automatique de salons vocaux.", "Communauté"],
+  };
+
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
 
   if (!auth.authenticated) return <main className="auth-page">
@@ -101,6 +145,30 @@ export default function App() {
       {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
+      {apiState.data && <section className="module-management">
+        <div className="section-heading">
+          <div><h3>Modules du serveur</h3><p>Les changements sont enregistrés directement sur Exora.</p></div>
+          <span className="updated"><span className="live-dot"/> Synchronisé avec Orion</span>
+        </div>
+        <div className="modules-grid">
+          {Object.entries(apiState.data.config?.modules || {}).map(([key, enabled]) => {
+            const info = moduleLabels[key] || [key.replaceAll("_", " "), "Paramètre de module Exora.", "Module"];
+            return <article className="module-card" key={key}>
+              <div className="module-card-top">
+                <div className="module-icon large purple"><Bot size={19}/></div>
+                <button className={enabled ? "toggle on" : "toggle"} type="button" role="switch" aria-checked={!!enabled} aria-label={"Activer " + info[0]} disabled={!!savingModule} onClick={() => toggleModule(key)}><span/></button>
+              </div>
+              <div className="module-group">{info[2]}</div>
+              <h3>{info[0]}</h3>
+              <p>{info[1]}</p>
+              <div className="module-card-bottom">
+                <span className={enabled ? "enabled-label" : "disabled-label"}><i/>{savingModule === key ? "Enregistrement..." : enabled ? "Activé" : "Désactivé"}</span>
+                <span className="updated">Exora</span>
+              </div>
+            </article>;
+          })}
+        </div>
+      </section>}
       <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>
       <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>
     </section>
