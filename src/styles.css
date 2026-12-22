@@ -111,3 +111,36 @@
 .members-pagination button{padding:8px 10px}
 .members-pagination button:disabled{background:#272c3c;color:#737d96}
 @media(max-width:700px){.members-section{padding:14px}.members-toolbar{grid-template-columns:minmax(0,1fr) 38px}.members-search{grid-column:1/-1}.members-role-filter{grid-column:1}.members-refresh{grid-column:2;grid-row:2}.members-pagination{align-items:flex-start;flex-direction:column}.members-pagination>div{width:100%}.members-pagination button{flex:1}}
+
+
+/* Levels and XP dashboard */
+.levels-section{margin:30px 0;padding:20px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#141827,#101522)}
+.levels-section>.section-heading{margin:0 0 17px}
+.levels-stats-grid{margin-bottom:14px}
+.levels-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}
+.levels-setting-panel{min-width:0}
+.levels-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.levels-toggle-row strong,.levels-toggle-row small{display:block}
+.levels-toggle-row strong{color:#e6e9f5;font-size:11px}
+.levels-toggle-row small{margin-top:5px;color:#7f89a5;font-size:9px}
+.levels-rewards-panel,.levels-leaderboard-panel{margin-top:14px;padding:17px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#141827,#111522)}
+.levels-rewards-panel>.section-heading,.levels-leaderboard-panel>.section-heading{margin:0 0 14px}
+.levels-rewards-panel h4,.levels-leaderboard-panel h4{margin:0;color:#e8eaf5;font:600 13px 'Space Grotesk'}
+.levels-rewards-panel p,.levels-leaderboard-panel p{margin:5px 0 0;color:#858da6;font-size:9px;line-height:1.5}
+.levels-reward-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.levels-reward-item{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:9px;background:#0d1220;min-width:0}
+.levels-reward-level{color:#bbaaff;font-size:9px;font-weight:700}
+.levels-reward-item strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dfe3f2;font-size:9px}
+.levels-role-exists,.levels-role-missing{grid-column:2;font-size:8px}
+.levels-role-exists{color:#72d9ad}.levels-role-missing{color:#e6b66e}
+.levels-toolbar{margin-top:14px}
+.levels-table{min-width:850px}
+.level-number{display:inline-flex;padding:5px 8px;border:1px solid #9a80ee33;border-radius:6px;background:#9276ec14;color:#c4b5ff;font-size:9px;font-weight:700;white-space:nowrap}
+.level-progress{min-width:150px}
+.level-progress-meta{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;color:#8f99b3;font-size:8px}
+.level-progress-meta strong{color:#c9cde0;font-weight:600}
+.level-progress-track{height:6px;overflow:hidden;border-radius:8px;background:#ffffff10}
+.level-progress-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#7662d7,#b49cff)}
+@media(max-width:850px){.levels-reward-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.levels-section{padding:14px}.levels-settings-grid{grid-template-columns:1fr}.levels-reward-list{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.levels-reward-list{grid-template-columns:1fr}.levels-reward-item{grid-template-columns:55px 1fr}}
