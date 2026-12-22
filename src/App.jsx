@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2 } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -19,7 +19,10 @@ export default function App() {
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
-  const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
+  const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], roles: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
+  const [newRewardRoleName, setNewRewardRoleName] = useState("");
+  const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
+  const [creatingRewardRole, setCreatingRewardRole] = useState(false);
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -101,7 +104,7 @@ export default function App() {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels?" + params.toString(), { credentials: "same-origin", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des niveaux impossible (" + response.status + ")");
-      setLevelsState(current => ({ ...current, loading: false, error: "", members: data.members || [], total: Number(data.total || 0), page: Number(data.page || 1), pages: Number(data.pages || 1), query, sort, summary: data.summary || null, config: data.config || null, channels: data.channels || [], rewardRoles: data.reward_roles || [], cacheComplete: data.cache_complete !== false, cachedCount: Number(data.cached_count || 0) }));
+      setLevelsState(current => ({ ...current, loading: false, error: "", members: data.members || [], total: Number(data.total || 0), page: Number(data.page || 1), pages: Number(data.pages || 1), query, sort, summary: data.summary || null, config: data.config || null, channels: data.channels || [], rewardRoles: data.reward_roles || [], roles: data.roles || [], cacheComplete: data.cache_complete !== false, cachedCount: Number(data.cached_count || 0) }));
     } catch (error) {
       setLevelsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les niveaux." }));
     }
@@ -372,12 +375,18 @@ export default function App() {
           <article className="overview-stat-card"><span className="overview-stat-icon purple">♙</span><span className="overview-stat-label">Membres suivis</span><strong>{Number(levelsState.summary.tracked_members || 0).toLocaleString("fr-FR")}</strong><small>Avec une activité XP</small></article>
           <article className="overview-stat-card"><span className="overview-stat-icon blue">★</span><span className="overview-stat-label">Niveau maximum</span><strong>{Number(levelsState.summary.highest_level || 1)}</strong><small>Sur le serveur</small></article>
           <article className="overview-stat-card"><span className="overview-stat-icon orange">▣</span><span className="overview-stat-label">Messages comptabilisés</span><strong>{Number(levelsState.summary.total_messages || 0).toLocaleString("fr-FR")}</strong><small>Depuis le lancement du suivi</small></article>
-          <article className="overview-stat-card"><span className="overview-stat-icon green">♜</span><span className="overview-stat-label">XP par message</span><strong>15–25</strong><small>Cooldown : 60 secondes</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon green">♜</span><span className="overview-stat-label">XP par message</span><strong>{levelsState.config ? `${levelsState.config.xp_min}–${levelsState.config.xp_max}` : "15–25"}</strong><small>Cooldown : {levelsState.config?.cooldown_sec ?? 60} secondes</small></article>
         </div>}
         {levelsState.config && <div className="levels-settings-grid">
           <div className="moderation-panel levels-setting-panel">
             <div className="moderation-panel-heading"><span className="moderation-panel-icon">✨</span><div><h4>Gain d'expérience</h4><p>Active ou désactive l'attribution d'XP par message.</p></div></div>
             <div className="levels-toggle-row"><span><strong>{levelsState.config.xp_enabled ? "Système activé" : "Système désactivé"}</strong><small>Les messages restent comptabilisés par le module.</small></span><button className={levelsState.config.xp_enabled ? "toggle on" : "toggle"} type="button" role="switch" aria-checked={!!levelsState.config.xp_enabled} disabled={levelsState.saving} onClick={() => saveLevelConfig({ xp_enabled: !levelsState.config.xp_enabled })}><span/></button></div>
+            <div className="setting-fields-row levels-xp-fields">
+              <label className="setting-field"><span>XP minimum / message</span><input type="number" min="0" max="10000" value={levelsState.config.xp_min} disabled={levelsState.saving} onChange={event => setLevelsState(current => ({ ...current, config: { ...current.config, xp_min: Number(event.target.value) } }))}/></label>
+              <label className="setting-field"><span>XP maximum / message</span><input type="number" min="0" max="10000" value={levelsState.config.xp_max} disabled={levelsState.saving} onChange={event => setLevelsState(current => ({ ...current, config: { ...current.config, xp_max: Number(event.target.value) } }))}/></label>
+            </div>
+            <label className="setting-field"><span>Délai entre deux gains (secondes)</span><input type="number" min="1" max="3600" value={levelsState.config.cooldown_sec} disabled={levelsState.saving} onChange={event => setLevelsState(current => ({ ...current, config: { ...current.config, cooldown_sec: Number(event.target.value) } }))}/></label>
+            <button className="moderation-save-button levels-inline-save" type="button" disabled={levelsState.saving} onClick={() => saveLevelConfig({ xp_min: levelsState.config.xp_min, xp_max: levelsState.config.xp_max, cooldown_sec: levelsState.config.cooldown_sec })}>{levelsState.saving ? "Enregistrement..." : "Enregistrer les gains XP"} <ArrowRight size={15}/></button>
           </div>
           <div className="moderation-panel levels-setting-panel">
             <div className="moderation-panel-heading"><span className="moderation-panel-icon">📣</span><div><h4>Annonce des montées de niveau</h4><p>Choisis le salon où Exora annonce les niveaux gagnés.</p></div></div>
@@ -385,8 +394,42 @@ export default function App() {
           </div>
         </div>}
         <div className="levels-rewards-panel">
-          <div className="section-heading"><div><h4>Rôles de récompense</h4><p>Les paliers actuellement définis dans Niveau.py.</p></div></div>
-          <div className="levels-reward-list">{levelsState.rewardRoles.map(role => <div className="levels-reward-item" key={role.level}><span className="levels-reward-level">Niv. {role.level}</span><strong>{role.name}</strong><span className={role.exists ? "levels-role-exists" : "levels-role-missing"}>{role.exists ? "Rôle présent" : "Rôle absent"}</span></div>)}</div>
+          <div className="section-heading"><div><h4>Rôles de récompense</h4><p>Gère les paliers et le rôle attribué automatiquement à chaque niveau.</p></div></div>
+          {levelsState.config && <>
+            <div className="levels-reward-editor">
+              {(levelsState.config.rewards || []).map((reward, index) => <div className="levels-reward-edit-row" key={index}>
+                <label className="setting-field"><span>Palier niveau</span><input type="number" min="1" max="5000" value={reward.level} disabled={levelsState.saving} onChange={event => setLevelsState(current => ({ ...current, config: { ...current.config, rewards: current.config.rewards.map((item, i) => i === index ? { ...item, level: Number(event.target.value) } : item) } }))}/></label>
+                <label className="setting-field"><span>Rôle attribué</span><select value={reward.role_id || ""} disabled={levelsState.saving} onChange={event => setLevelsState(current => ({ ...current, config: { ...current.config, rewards: current.config.rewards.map((item, i) => i === index ? { ...item, role_id: event.target.value || null } : item) } }))}><option value="">Aucun rôle</option>{levelsState.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+                <button className="levels-delete-reward" type="button" title="Supprimer ce palier" disabled={levelsState.saving} onClick={() => setLevelsState(current => ({ ...current, config: { ...current.config, rewards: current.config.rewards.filter((_, i) => i !== index) } }))}><Trash2 size={16}/></button>
+              </div>)}
+              <div className="levels-reward-actions">
+                <button className="refresh-button" type="button" disabled={levelsState.saving || (levelsState.config.rewards || []).length >= 50} onClick={() => setLevelsState(current => ({ ...current, config: { ...current.config, rewards: [...(current.config.rewards || []), { level: Math.max(1, ...current.config.rewards.map(x => Number(x.level) || 0)) + 5, role_id: null, role_name: "" }] } }))}><Plus size={15}/> Ajouter un palier</button>
+                <button className="moderation-save-button" type="button" disabled={levelsState.saving} onClick={() => saveLevelConfig({ rewards: levelsState.config.rewards })}>{levelsState.saving ? "Enregistrement..." : "Enregistrer les paliers"} <ArrowRight size={15}/></button>
+              </div>
+            </div>
+            <div className="levels-create-role">
+              <div><strong>Créer un rôle Discord</strong><small>Le rôle sera créé sur le serveur et pourra être sélectionné dans un palier.</small></div>
+              <div className="levels-create-role-fields">
+                <input aria-label="Nom du nouveau rôle" placeholder="Nom du rôle" maxLength="100" value={newRewardRoleName} onChange={event => setNewRewardRoleName(event.target.value)}/>
+                <input aria-label="Couleur du nouveau rôle" type="color" value={newRewardRoleColor} onChange={event => setNewRewardRoleColor(event.target.value)}/>
+                <button className="moderation-save-button" type="button" disabled={creatingRewardRole || !newRewardRoleName.trim()} onClick={async () => {
+                  if (!selectedGuild || creatingRewardRole) return;
+                  setCreatingRewardRole(true);
+                  try {
+                    const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels/roles", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: newRewardRoleName.trim(), color: newRewardRoleColor }), cache: "no-store" });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok || !data.ok) throw new Error(data.error || "Création du rôle impossible.");
+                    setNewRewardRoleName("");
+                    await loadLevels({ page: levelsState.page });
+                    setLevelsState(current => ({ ...current, error: "" }));
+                  } catch (error) {
+                    setLevelsState(current => ({ ...current, error: error.message || "Impossible de créer le rôle." }));
+                  } finally { setCreatingRewardRole(false); }
+                }}>{creatingRewardRole ? "Création..." : "Créer le rôle"} <Plus size={15}/></button>
+              </div>
+              <small className="levels-role-permission-note">Nécessite la permission « Gérer les rôles » pour ton compte et pour Exora. Le rôle créé sera placé sous le rôle le plus élevé du bot.</small>
+            </div>
+          </>}
         </div>
         <div className="levels-leaderboard-panel">
           <div className="section-heading"><div><h4>Classement des membres</h4><p>Progression calculée avec la formule actuelle d'Exora : 100 × niveau<sup>1,5</sup> XP pour le niveau suivant.</p></div></div>
