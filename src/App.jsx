@@ -62,7 +62,13 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Erreur API (" + response.status + ")");
-      setApiState({ loading: false, error: "", data });
+      const statsResponse = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/stats", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const stats = await statsResponse.json().catch(() => ({}));
+      if (!statsResponse.ok || !stats.ok) throw new Error(stats.error || "Chargement des statistiques impossible (" + statsResponse.status + ")");
+      setApiState({ loading: false, error: "", data: { ...data, stats } });
     } catch (error) {
       setApiState({ loading: false, error: error.message || "Impossible de joindre Exora.", data: null });
     }
@@ -210,6 +216,33 @@ export default function App() {
       {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
+      {apiState.data && <section className="overview-section">
+        <div className="section-heading overview-heading">
+          <div><h3>Vue d'ensemble</h3><p>Les indicateurs de ton serveur, synchronisés avec Exora.</p></div>
+          <span className="updated"><span className="live-dot"/> Données en direct</span>
+        </div>
+        <div className="overview-stats-grid">
+          <article className="overview-stat-card"><span className="overview-stat-icon purple">♙</span><span className="overview-stat-label">Membres</span><strong>{Number(apiState.data.guild?.member_count || apiState.data.stats?.member_count || 0).toLocaleString("fr-FR")}</strong><small>Sur le serveur</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon blue">▣</span><span className="overview-stat-label">Messages aujourd'hui</span><strong>{Number(apiState.data.stats?.series?.at(-1)?.messages || 0).toLocaleString("fr-FR")}</strong><small>Comptabilisés par Exora</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon orange">↗</span><span className="overview-stat-label">Arrivées aujourd'hui</span><strong>{Number(apiState.data.stats?.series?.at(-1)?.joins || 0).toLocaleString("fr-FR")}</strong><small>Nouveaux membres</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon green">盾</span><span className="overview-stat-label">Blocages sécurité aujourd'hui</span><strong>{Number(apiState.data.stats?.series?.at(-1)?.blocks || 0).toLocaleString("fr-FR")}</strong><small>Alertes de sécurité déclenchées</small></article>
+        </div>
+        <div className="overview-chart-panel">
+          <div className="section-heading"><div><h3>Activité sur 7 jours</h3><p>Messages enregistrés chaque jour par Exora.</p></div></div>
+          <div className="overview-bars">
+            {(apiState.data.stats?.series || []).map((day, index, all) => {
+              const max = Math.max(1, ...all.map(item => Number(item.messages || 0)));
+              const height = Math.max(4, Math.round(Number(day.messages || 0) / max * 100));
+              return <div className="overview-bar-column" key={day.day + "-" + index}>
+                <strong>{Number(day.messages || 0).toLocaleString("fr-FR")}</strong>
+                <div className="overview-bar-track"><i style={{ height: height + "%" }}/></div>
+                <small>{day.day}</small>
+              </div>;
+            })}
+          </div>
+          <div className="overview-chart-legend"><span><i/> Messages par jour</span><span>Fuseau UTC</span></div>
+        </div>
+      </section>}
       {apiState.data && <section className="module-management">
         <div className="section-heading">
           <div><h3>Modules du serveur</h3><p>Les changements sont enregistrés directement sur Exora.</p></div>
