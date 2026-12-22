@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, LogOut, RefreshCw, ShieldCheck, Server, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -18,6 +18,7 @@ export default function App() {
   const [savingModule, setSavingModule] = useState("");
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
+  const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -52,6 +53,41 @@ export default function App() {
   const login = () => { window.location.href = "/api/auth/login"; };
   const logout = () => { window.location.href = "/api/auth/logout"; };
 
+  async function loadMembers(options = {}) {
+    if (!selectedGuild) return;
+    const page = options.page ?? membersState.page ?? 1;
+    const query = options.query ?? membersState.query ?? "";
+    const roleId = options.roleId ?? membersState.roleId ?? "";
+    setMembersState(current => ({ ...current, loading: true, error: "" }));
+    const params = new URLSearchParams({ page: String(page), limit: "50" });
+    if (query.trim()) params.set("q", query.trim());
+    if (roleId) params.set("role_id", roleId);
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/members?" + params.toString(), {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des membres impossible (" + response.status + ")");
+      setMembersState(current => ({
+        ...current,
+        loading: false,
+        error: "",
+        members: data.members || [],
+        total: Number(data.total || 0),
+        page: Number(data.page || 1),
+        pages: Number(data.pages || 1),
+        limit: Number(data.limit || 50),
+        query,
+        roleId,
+        cachedCount: Number(data.cached_count || 0),
+        cacheComplete: data.cache_complete !== false,
+      }));
+    } catch (error) {
+      setMembersState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les membres." }));
+    }
+  }
+
   async function connectSelectedGuild() {
     if (!selectedGuild || apiState.loading) return;
     setApiState({ loading: true, error: "", data: null });
@@ -69,6 +105,7 @@ export default function App() {
       const stats = await statsResponse.json().catch(() => ({}));
       if (!statsResponse.ok || !stats.ok) throw new Error(stats.error || "Chargement des statistiques impossible (" + statsResponse.status + ")");
       setApiState({ loading: false, error: "", data: { ...data, stats } });
+      await loadMembers({ page: 1, query: "", roleId: "" });
     } catch (error) {
       setApiState({ loading: false, error: error.message || "Impossible de joindre Exora.", data: null });
     }
@@ -206,7 +243,7 @@ export default function App() {
       <div className="server-count"><Server size={16}/> {auth.guilds.length} serveur{auth.guilds.length > 1 ? "s" : ""} accessible{auth.guilds.length > 1 ? "s" : ""}</div>
       {auth.guilds.length ? <div className="real-guild-grid">{auth.guilds.map(guild => {
         const icon = guildIcon(guild);
-        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setApiState({ loading: false, error: "", data: null }); }}>
+        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setApiState({ loading: false, error: "", data: null }); setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true }); }}>
           {icon ? <img className="guild-icon" src={icon} alt=""/> : <span className="guild-placeholder">{guild.name.slice(0, 1).toUpperCase()}</span>}
           <span className="guild-name">{guild.name}</span>
           <span className="guild-permission">{guild.owner ? "Propriétaire" : "Gestionnaire"}</span>
@@ -241,6 +278,52 @@ export default function App() {
             })}
           </div>
           <div className="overview-chart-legend"><span><i/> Messages par jour</span><span>Fuseau UTC</span></div>
+        </div>
+      </section>}
+      {apiState.data && <section className="members-section">
+        <div className="section-heading">
+          <div><h3>Membres du serveur</h3><p>Consulte les profils, les rôles et les dates d'arrivée des membres Discord.</p></div>
+          <span className="updated"><span className="live-dot"/> {membersState.total.toLocaleString("fr-FR")} résultat{membersState.total > 1 ? "s" : ""}</span>
+        </div>
+        <div className="members-toolbar">
+          <form className="members-search" onSubmit={event => { event.preventDefault(); loadMembers({ page: 1, query: membersState.query, roleId: membersState.roleId }); }}>
+            <Search size={16}/>
+            <input aria-label="Rechercher un membre" placeholder="Rechercher par nom, pseudo ou identifiant..." value={membersState.query} onChange={event => setMembersState(current => ({ ...current, query: event.target.value }))}/>
+            <button type="submit" disabled={membersState.loading}>{membersState.loading ? "Recherche..." : "Rechercher"}</button>
+          </form>
+          <label className="members-role-filter"><span>Filtrer par rôle</span>
+            <select value={membersState.roleId} onChange={event => loadMembers({ page: 1, query: membersState.query, roleId: event.target.value })}>
+              <option value="">Tous les rôles</option>
+              {(apiState.data.roles || []).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+            </select>
+          </label>
+          <button className="members-refresh" type="button" onClick={() => loadMembers({ page: membersState.page })} disabled={membersState.loading}><RefreshCw size={14}/></button>
+        </div>
+        {membersState.error && <div className="auth-error" role="alert">{membersState.error}</div>}
+        {!membersState.cacheComplete && <div className="members-cache-note">Le cache Discord contient {membersState.cachedCount.toLocaleString("fr-FR")} membres sur {Number(apiState.data.guild?.member_count || 0).toLocaleString("fr-FR")}. La liste peut être incomplète tant que Discord n'a pas terminé le chargement des membres.</div>}
+        <div className="members-table-wrap">
+          <table className="members-table">
+            <thead><tr><th>Membre</th><th>Identifiant Discord</th><th>Rôles</th><th>Arrivée sur le serveur</th></tr></thead>
+            <tbody>
+              {membersState.loading && !membersState.members.length ? <tr><td colSpan="4" className="members-empty">Chargement des membres...</td></tr> :
+              membersState.members.length ? membersState.members.map(member => <tr key={member.id}>
+                <td><div className="member-identity">
+                  {member.avatar ? <img src={member.avatar} alt="" loading="lazy"/> : <span className="member-avatar-fallback">{(member.display_name || member.username || "?").slice(0,1).toUpperCase()}</span>}
+                  <span><strong>{member.display_name || member.username}</strong><small>@{member.username}{member.bot ? " · BOT" : ""}</small></span>
+                </div></td>
+                <td><code>{member.id}</code></td>
+                <td><div className="member-role-list">{(member.roles || []).length ? member.roles.map(role => <span className="member-role-chip" key={role.id}>{role.name}</span>) : <span className="member-no-role">Aucun rôle</span>}</div></td>
+                <td>{member.joined_at ? new Date(member.joined_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "Inconnue"}</td>
+              </tr>) : <tr><td colSpan="4" className="members-empty"><Users size={22}/><strong>Aucun membre trouvé</strong><span>Essaie une autre recherche ou retire le filtre de rôle.</span></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="members-pagination">
+          <span>Page {membersState.page} sur {membersState.pages} · {membersState.total.toLocaleString("fr-FR")} membre{membersState.total > 1 ? "s" : ""}</span>
+          <div>
+            <button type="button" onClick={() => loadMembers({ page: membersState.page - 1 })} disabled={membersState.loading || membersState.page <= 1}><ChevronLeft size={15}/> Précédent</button>
+            <button type="button" onClick={() => loadMembers({ page: membersState.page + 1 })} disabled={membersState.loading || membersState.page >= membersState.pages}>Suivant <ChevronRight size={15}/></button>
+          </div>
         </div>
       </section>}
       {apiState.data && <section className="module-management">
