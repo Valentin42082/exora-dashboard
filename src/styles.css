@@ -144,3 +144,22 @@
 @media(max-width:850px){.levels-reward-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.levels-section{padding:14px}.levels-settings-grid{grid-template-columns:1fr}.levels-reward-list{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.levels-reward-list{grid-template-columns:1fr}.levels-reward-item{grid-template-columns:55px 1fr}}
+
+
+/* Editable level rewards and XP controls */
+.levels-xp-fields{margin-top:8px}
+.levels-inline-save{margin-top:4px}
+.levels-reward-editor{display:flex;flex-direction:column;gap:10px}
+.levels-reward-edit-row{display:grid;grid-template-columns:minmax(110px,150px) minmax(180px,1fr) 38px;gap:10px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:9px;background:#0d1220}
+.levels-reward-edit-row .setting-field{margin:0}
+.levels-delete-reward{width:38px;height:38px;display:grid;place-items:center;border:1px solid #ff778033;border-radius:8px;background:#ff778012;color:#ff9da8}
+.levels-reward-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.levels-create-role{margin-top:18px;padding:15px;border:1px solid #9276ec33;border-radius:10px;background:#9276ec0a}
+.levels-create-role>div:first-child strong,.levels-create-role>div:first-child small{display:block}
+.levels-create-role>div:first-child strong{font-size:11px;color:#e6e9f5}
+.levels-create-role>div:first-child small,.levels-role-permission-note{font-size:9px;color:#858da6;line-height:1.5;margin-top:5px}
+.levels-create-role-fields{display:grid;grid-template-columns:minmax(150px,1fr) 48px auto;gap:9px;align-items:center;margin-top:12px}
+.levels-create-role-fields input:not([type=color]){min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:8px;outline:none;background:#0d1220;color:#e6e9f5;font-size:10px}
+.levels-create-role-fields input[type=color]{width:44px;height:38px;padding:3px;border:1px solid var(--line);border-radius:8px;background:#0d1220}
+.levels-role-permission-note{display:block}
+@media(max-width:600px){.levels-reward-edit-row{grid-template-columns:1fr 38px}.levels-reward-edit-row .setting-field:first-child{grid-column:1/-1}.levels-reward-edit-row .setting-field:nth-child(2){grid-column:1}.levels-reward-actions{align-items:stretch;flex-direction:column}.levels-reward-actions button{justify-content:center}.levels-create-role-fields{grid-template-columns:minmax(0,1fr) 44px}.levels-create-role-fields button{grid-column:1/-1;justify-content:center}}
