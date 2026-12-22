@@ -19,6 +19,7 @@ export default function App() {
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
+  const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -88,6 +89,40 @@ export default function App() {
     }
   }
 
+  async function loadLevels(options = {}) {
+    if (!selectedGuild) return;
+    const page = options.page ?? levelsState.page ?? 1;
+    const query = options.query ?? levelsState.query ?? "";
+    const sort = options.sort ?? levelsState.sort ?? "level";
+    setLevelsState(current => ({ ...current, loading: true, error: "" }));
+    const params = new URLSearchParams({ page: String(page), limit: "50", sort });
+    if (query.trim()) params.set("q", query.trim());
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels?" + params.toString(), { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des niveaux impossible (" + response.status + ")");
+      setLevelsState(current => ({ ...current, loading: false, error: "", members: data.members || [], total: Number(data.total || 0), page: Number(data.page || 1), pages: Number(data.pages || 1), query, sort, summary: data.summary || null, config: data.config || null, channels: data.channels || [], rewardRoles: data.reward_roles || [], cacheComplete: data.cache_complete !== false, cachedCount: Number(data.cached_count || 0) }));
+    } catch (error) {
+      setLevelsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les niveaux." }));
+    }
+  }
+
+  async function saveLevelConfig(patch) {
+    if (!selectedGuild || levelsState.saving) return;
+    setLevelsState(current => ({ ...current, saving: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels/config", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch), cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement des paramètres impossible.");
+      setLevelsState(current => ({ ...current, saving: false, config: { ...current.config, ...data.config } }));
+    } catch (error) {
+      setLevelsState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer les paramètres." }));
+    }
+  }
+
   async function connectSelectedGuild() {
     if (!selectedGuild || apiState.loading) return;
     setApiState({ loading: true, error: "", data: null });
@@ -106,6 +141,7 @@ export default function App() {
       if (!statsResponse.ok || !stats.ok) throw new Error(stats.error || "Chargement des statistiques impossible (" + statsResponse.status + ")");
       setApiState({ loading: false, error: "", data: { ...data, stats } });
       await loadMembers({ page: 1, query: "", roleId: "" });
+      await loadLevels({ page: 1, query: "", sort: "level" });
     } catch (error) {
       setApiState({ loading: false, error: error.message || "Impossible de joindre Exora.", data: null });
     }
@@ -324,6 +360,55 @@ export default function App() {
             <button type="button" onClick={() => loadMembers({ page: membersState.page - 1 })} disabled={membersState.loading || membersState.page <= 1}><ChevronLeft size={15}/> Précédent</button>
             <button type="button" onClick={() => loadMembers({ page: membersState.page + 1 })} disabled={membersState.loading || membersState.page >= membersState.pages}>Suivant <ChevronRight size={15}/></button>
           </div>
+        </div>
+      </section>}
+      {apiState.data && <section className="levels-section">
+        <div className="section-heading">
+          <div><h3>Niveaux & expérience</h3><p>Classement XP, progression des membres et paramètres du système de niveaux.</p></div>
+          <span className="updated"><span className="live-dot"/> {levelsState.total.toLocaleString("fr-FR")} profils</span>
+        </div>
+        {levelsState.error && <div className="auth-error" role="alert">{levelsState.error}</div>}
+        {levelsState.summary && <div className="overview-stats-grid levels-stats-grid">
+          <article className="overview-stat-card"><span className="overview-stat-icon purple">♙</span><span className="overview-stat-label">Membres suivis</span><strong>{Number(levelsState.summary.tracked_members || 0).toLocaleString("fr-FR")}</strong><small>Avec une activité XP</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon blue">★</span><span className="overview-stat-label">Niveau maximum</span><strong>{Number(levelsState.summary.highest_level || 1)}</strong><small>Sur le serveur</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon orange">▣</span><span className="overview-stat-label">Messages comptabilisés</span><strong>{Number(levelsState.summary.total_messages || 0).toLocaleString("fr-FR")}</strong><small>Depuis le lancement du suivi</small></article>
+          <article className="overview-stat-card"><span className="overview-stat-icon green">♜</span><span className="overview-stat-label">XP par message</span><strong>15–25</strong><small>Cooldown : 60 secondes</small></article>
+        </div>}
+        {levelsState.config && <div className="levels-settings-grid">
+          <div className="moderation-panel levels-setting-panel">
+            <div className="moderation-panel-heading"><span className="moderation-panel-icon">✨</span><div><h4>Gain d'expérience</h4><p>Active ou désactive l'attribution d'XP par message.</p></div></div>
+            <div className="levels-toggle-row"><span><strong>{levelsState.config.xp_enabled ? "Système activé" : "Système désactivé"}</strong><small>Les messages restent comptabilisés par le module.</small></span><button className={levelsState.config.xp_enabled ? "toggle on" : "toggle"} type="button" role="switch" aria-checked={!!levelsState.config.xp_enabled} disabled={levelsState.saving} onClick={() => saveLevelConfig({ xp_enabled: !levelsState.config.xp_enabled })}><span/></button></div>
+          </div>
+          <div className="moderation-panel levels-setting-panel">
+            <div className="moderation-panel-heading"><span className="moderation-panel-icon">📣</span><div><h4>Annonce des montées de niveau</h4><p>Choisis le salon où Exora annonce les niveaux gagnés.</p></div></div>
+            <label className="setting-field"><span>Salon d'annonce</span><select value={levelsState.config.level_channel || ""} disabled={levelsState.saving} onChange={event => saveLevelConfig({ level_channel: event.target.value || null })}><option value="">Salon où le membre a écrit</option>{levelsState.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+          </div>
+        </div>}
+        <div className="levels-rewards-panel">
+          <div className="section-heading"><div><h4>Rôles de récompense</h4><p>Les paliers actuellement définis dans Niveau.py.</p></div></div>
+          <div className="levels-reward-list">{levelsState.rewardRoles.map(role => <div className="levels-reward-item" key={role.level}><span className="levels-reward-level">Niv. {role.level}</span><strong>{role.name}</strong><span className={role.exists ? "levels-role-exists" : "levels-role-missing"}>{role.exists ? "Rôle présent" : "Rôle absent"}</span></div>)}</div>
+        </div>
+        <div className="levels-leaderboard-panel">
+          <div className="section-heading"><div><h4>Classement des membres</h4><p>Progression calculée avec la formule actuelle d'Exora : 100 × niveau<sup>1,5</sup> XP pour le niveau suivant.</p></div></div>
+          <div className="members-toolbar levels-toolbar">
+            <form className="members-search" onSubmit={event => { event.preventDefault(); loadLevels({ page: 1, query: levelsState.query, sort: levelsState.sort }); }}>
+              <Search size={16}/><input aria-label="Rechercher un membre dans les niveaux" placeholder="Rechercher un membre..." value={levelsState.query} onChange={event => setLevelsState(current => ({ ...current, query: event.target.value }))}/><button type="submit" disabled={levelsState.loading}>{levelsState.loading ? "Recherche..." : "Rechercher"}</button>
+            </form>
+            <label className="members-role-filter"><span>Trier par</span><select value={levelsState.sort} onChange={event => loadLevels({ page: 1, query: levelsState.query, sort: event.target.value })}><option value="level">Niveau</option><option value="xp">XP actuelle</option><option value="messages">Messages</option><option value="wins">Victoires</option></select></label>
+            <button className="members-refresh" type="button" onClick={() => loadLevels({ page: levelsState.page })} disabled={levelsState.loading}><RefreshCw size={14}/></button>
+          </div>
+          {!levelsState.cacheComplete && <div className="members-cache-note">Le cache Discord contient {levelsState.cachedCount.toLocaleString("fr-FR")} membres. Certains profils peuvent manquer si le chargement du serveur n'est pas terminé.</div>}
+          <div className="members-table-wrap">
+            <table className="members-table levels-table"><thead><tr><th>Rang / membre</th><th>Niveau</th><th>Progression XP</th><th>Messages</th><th>Victoires</th><th>Quiz</th></tr></thead>
+              <tbody>{levelsState.loading && !levelsState.members.length ? <tr><td colSpan="6" className="members-empty">Chargement du classement...</td></tr> : levelsState.members.length ? levelsState.members.map((member, index) => <tr key={member.id}>
+                <td><div className="member-identity">{member.avatar ? <img src={member.avatar} alt="" loading="lazy"/> : <span className="member-avatar-fallback">{(member.display_name || "?").slice(0,1).toUpperCase()}</span>}<span><strong>{(levelsState.page - 1) * 50 + index + 1}. {member.display_name || member.username}</strong><small>@{member.username}{member.bot ? " · BOT" : ""}</small></span></div></td>
+                <td><span className="level-number">Niv. {member.level}</span></td>
+                <td><div className="level-progress"><div className="level-progress-meta"><strong>{Number(member.xp || 0).toLocaleString("fr-FR")} / {Number(member.next_xp || 0).toLocaleString("fr-FR")} XP</strong><span>{Number(member.progress || 0).toLocaleString("fr-FR")}%</span></div><div className="level-progress-track"><i style={{ width: Number(member.progress || 0) + "%" }}/></div></div></td>
+                <td>{Number(member.messages || 0).toLocaleString("fr-FR")}</td><td>{Number(member.wins || 0).toLocaleString("fr-FR")}</td><td>{Number(member.quiz_score || 0)} / {Number(member.quiz_total || 0)}</td>
+              </tr>) : <tr><td colSpan="6" className="members-empty"><Users size={22}/><strong>Aucun profil trouvé</strong><span>Essaie une autre recherche.</span></td></tr>}</tbody>
+            </table>
+          </div>
+          <div className="members-pagination"><span>Page {levelsState.page} sur {levelsState.pages} · {levelsState.total.toLocaleString("fr-FR")} profils</span><div><button type="button" onClick={() => loadLevels({ page: levelsState.page - 1 })} disabled={levelsState.loading || levelsState.page <= 1}><ChevronLeft size={15}/> Précédent</button><button type="button" onClick={() => loadLevels({ page: levelsState.page + 1 })} disabled={levelsState.loading || levelsState.page >= levelsState.pages}>Suivant <ChevronRight size={15}/></button></div></div>
         </div>
       </section>}
       {apiState.data && <section className="module-management">
