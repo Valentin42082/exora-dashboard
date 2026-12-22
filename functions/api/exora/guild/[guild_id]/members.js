@@ -9,5 +9,5 @@ export async function onRequestGet({ request, env, params }) {
     });
   }
   const query = new URL(request.url).search;
-  return proxyExora({ request, env }, "GET", \`/api/v1/guild/\${guildId}/members\${query}\`);
+  return proxyExora({ request, env }, "GET", "/api/v1/guild/" + guildId + "/members" + query);
 }
