@@ -18,6 +18,7 @@ export default function App() {
   const [savingModule, setSavingModule] = useState("");
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
+  const [moderationTab, setModerationTab] = useState("config");
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
   const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], roles: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
@@ -479,6 +480,20 @@ export default function App() {
         </div>
       </section>}
       {apiState.data && <section className="moderation-settings">
+        <div className="section-heading">
+          <div><h3>Modération</h3><p>Chaque outil de modération est accessible dans son propre onglet.</p></div>
+        </div>
+        <div className="moderation-tabs" role="tablist" aria-label="Sections de modération">
+          <button type="button" role="tab" aria-selected={moderationTab === "logs"} className={moderationTab === "logs" ? "moderation-tab active" : "moderation-tab"} onClick={() => setModerationTab("logs")}>📜 Logs des actions</button>
+          <button type="button" role="tab" aria-selected={moderationTab === "infractions"} className={moderationTab === "infractions" ? "moderation-tab active" : "moderation-tab"} onClick={() => setModerationTab("infractions")}>⚠️ Infractions</button>
+          <button type="button" role="tab" aria-selected={moderationTab === "automatic"} className={moderationTab === "automatic" ? "moderation-tab active" : "moderation-tab"} onClick={() => setModerationTab("automatic")}>🤖 Actions automatiques</button>
+          <button type="button" role="tab" aria-selected={moderationTab === "config"} className={moderationTab === "config" ? "moderation-tab active" : "moderation-tab"} onClick={() => setModerationTab("config")}>⚙️ Configuration</button>
+        </div>
+        {moderationTab === "logs" && <div className="moderation-panel moderation-tab-placeholder"><h4>📜 Logs des actions</h4><p>L'historique chronologique des actions manuelles apparaîtra ici : bannissements, exclusions, avertissements, mutes et suppressions de messages.</p><span>Prochaine étape : connecter les journaux existants à cet onglet.</span></div>}
+        {moderationTab === "infractions" && <div className="moderation-panel moderation-tab-placeholder"><h4>⚠️ Infractions</h4><p>Retrouve les avertissements et sanctions de chaque membre, avec leur motif et leur date.</p><span>Prochaine étape : centraliser les infractions et leur historique.</span></div>}
+        {moderationTab === "automatic" && <div className="moderation-panel moderation-tab-placeholder"><h4>🤖 Actions automatiques</h4><p>Consulte les détections et interventions de l'anti-raid, anti-spam, anti-publicité et de la modération IA.</p><span>Prochaine étape : connecter les événements automatiques.</span></div>}
+      </section>}
+      {apiState.data && moderationTab === "config" && <section className="moderation-settings">
         <div className="section-heading">
           <div><h3>Configuration de la modération</h3><p>Personnalise les journaux et les protections de ton serveur.</p></div>
           <span className="updated"><span className="live-dot"/> Paramètres Exora</span>
