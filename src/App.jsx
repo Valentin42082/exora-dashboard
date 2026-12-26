@@ -43,6 +43,7 @@ export default function App() {
   const [roleManagerName, setRoleManagerName] = useState("");
   const [roleManagerColor, setRoleManagerColor] = useState("#8B75F5");
   const [roleManagerState, setRoleManagerState] = useState({ loading: false, saving: false, error: "", success: "" });
+  const [roleEditor, setRoleEditor] = useState({ role: null, name: "", color: "#8B75F5", saving: false });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -214,6 +215,58 @@ export default function App() {
       setRoleManagerState({ loading: false, saving: false, error: "", success: "Le rôle « " + data.role.name + " » a bien été créé sur Discord." });
     } catch (error) {
       setRoleManagerState(current => ({ ...current, saving: false, error: error.message || "Impossible de créer le rôle." }));
+    }
+  }
+
+  function openRoleEditor(role) {
+    setRoleManagerState(current => ({ ...current, error: "", success: "" }));
+    setRoleEditor({ role, name: role.name, color: role.color || "#8B75F5", saving: false });
+  }
+
+  async function saveCustomRole(event) {
+    event.preventDefault();
+    if (!selectedGuild || !roleEditor.role || roleEditor.saving) return;
+    const name = roleEditor.name.trim();
+    if (!name) {
+      setRoleManagerState(current => ({ ...current, error: "Le nom du rôle ne peut pas être vide." }));
+      return;
+    }
+    setRoleEditor(current => ({ ...current, saving: true }));
+    setRoleManagerState(current => ({ ...current, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels/roles/" + encodeURIComponent(roleEditor.role.id), {
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, color: roleEditor.color }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Modification du rôle impossible.");
+      const rolesResponse = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels?page=1&limit=1", { credentials: "same-origin", cache: "no-store" });
+      const rolesData = await rolesResponse.json().catch(() => ({}));
+      if (rolesResponse.ok && rolesData.ok) setLevelsState(current => ({ ...current, roles: rolesData.roles || [] }));
+      setRoleEditor({ role: null, name: "", color: "#8B75F5", saving: false });
+      setRoleManagerState(current => ({ ...current, error: "", success: "Le rôle « " + data.role.name + " » a bien été modifié." }));
+    } catch (error) {
+      setRoleEditor(current => ({ ...current, saving: false }));
+      setRoleManagerState(current => ({ ...current, error: error.message || "Impossible de modifier le rôle." }));
+    }
+  }
+
+  async function deleteCustomRole(role) {
+    if (!selectedGuild || !role) return;
+    if (!window.confirm("Supprimer définitivement le rôle « " + role.name + " » du serveur Discord ? Cette action est irréversible.")) return;
+    setRoleManagerState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels/roles/" + encodeURIComponent(role.id), {
+        method: "DELETE", credentials: "same-origin", cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Suppression du rôle impossible.");
+      setLevelsState(current => ({ ...current, roles: current.roles.filter(item => item.id !== role.id) }));
+      setRoleManagerState(current => ({ ...current, loading: false, error: "", success: "Le rôle « " + role.name + " » a été supprimé du serveur." }));
+    } catch (error) {
+      setRoleManagerState(current => ({ ...current, loading: false, error: error.message || "Impossible de supprimer le rôle." }));
     }
   }
 
@@ -932,11 +985,21 @@ export default function App() {
             <div className="custom-roles-list-heading"><div><h4>Rôles du serveur</h4><p>Les rôles gérés par une intégration et @everyone sont masqués.</p></div><span>{levelsState.roles.length}</span></div>
             {roleManagerState.loading && !levelsState.roles.length ? <div className="custom-roles-empty">Chargement des rôles Discord...</div> :
               levelsState.roles.length ? <div className="custom-roles-list">{[...levelsState.roles].sort((a, b) => Number(b.position || 0) - Number(a.position || 0)).map(role => <div className="custom-role-row" key={role.id}>
-                <span className="custom-role-dot"/><span className="custom-role-info"><strong>{role.name}</strong><small>Position {role.position} · ID {role.id}</small></span><span className="custom-role-tag">Discord</span>
+                <span className="custom-role-dot" style={{ backgroundColor: role.color || "#8B75F5" }}/><span className="custom-role-info"><strong style={{ color: role.color || "#e9eafa" }}>{role.name}</strong><small>Position {role.position} · ID {role.id}</small></span><div className="custom-role-actions"><button type="button" onClick={() => openRoleEditor(role)} title={"Modifier " + role.name}>Modifier</button><button type="button" className="danger" onClick={() => deleteCustomRole(role)} disabled={roleManagerState.loading} title={"Supprimer " + role.name}><Trash2 size={13}/> Supprimer</button></div>
               </div>)}</div> :
               <div className="custom-roles-empty">Aucun rôle attribuable trouvé sur ce serveur.</div>}
           </div>
         </div>
+        {roleEditor.role && <div className="custom-role-modal" role="dialog" aria-modal="true" aria-label="Modifier un rôle">
+          <form className="custom-role-modal-card" onSubmit={saveCustomRole}>
+            <div className="custom-role-modal-heading"><div><strong>Modifier le rôle</strong><small>{roleEditor.role.name}</small></div><button type="button" onClick={() => setRoleEditor({ role: null, name: "", color: "#8B75F5", saving: false })} disabled={roleEditor.saving}>×</button></div>
+            <label className="welcome-editor-field"><span>Nom du rôle</span><input type="text" maxLength="100" value={roleEditor.name} onChange={event => setRoleEditor(current => ({ ...current, name: event.target.value }))} disabled={roleEditor.saving}/></label>
+            <label className="custom-role-color-field"><span>Couleur du rôle</span><span className="custom-role-color-control"><input type="color" value={roleEditor.color} onChange={event => setRoleEditor(current => ({ ...current, color: event.target.value }))} disabled={roleEditor.saving}/><code>{roleEditor.color.toUpperCase()}</code></span></label>
+            <div className="custom-role-preview"><span style={{ backgroundColor: roleEditor.color }}/><strong style={{ color: roleEditor.color }}>{roleEditor.name.trim() || "Aperçu du rôle"}</strong><small>Aperçu Discord</small></div>
+            {roleManagerState.error && <div className="auth-error" role="alert">{roleManagerState.error}</div>}
+            <div className="custom-role-modal-actions"><button type="button" className="secondary-button" onClick={() => setRoleEditor({ role: null, name: "", color: "#8B75F5", saving: false })} disabled={roleEditor.saving}>Annuler</button><button type="submit" className="primary-button" disabled={roleEditor.saving || !roleEditor.name.trim()}>{roleEditor.saving ? "Enregistrement..." : "Enregistrer"}</button></div>
+          </form>
+        </div>}
       </section>}
 
       {apiState.data && activePage === "server-config" && <section className="server-config-section">
