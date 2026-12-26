@@ -1,4 +1,4 @@
-import { proxyExora } from "../../../../../../../_lib/exora.js";
+import { proxyExora } from "../../../../../../_lib/exora.js";
 
 export async function onRequestPost({ request, env, params }) {
   const guildId = String(params.guild_id || "");
