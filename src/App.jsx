@@ -22,6 +22,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("overview");
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
   const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], roles: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
+  const [moderationLogsState, setModerationLogsState] = useState({ loading: false, error: "", logs: [], total: 0 });
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -42,6 +43,12 @@ export default function App() {
   }
 
   useEffect(() => { loadSession(); }, []);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "moderation-logs") {
+      loadModerationLogs();
+    }
+  }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -109,6 +116,22 @@ export default function App() {
       setLevelsState(current => ({ ...current, loading: false, error: "", members: data.members || [], total: Number(data.total || 0), page: Number(data.page || 1), pages: Number(data.pages || 1), query, sort, summary: data.summary || null, config: data.config || null, channels: data.channels || [], rewardRoles: data.reward_roles || [], roles: data.roles || [], cacheComplete: data.cache_complete !== false, cachedCount: Number(data.cached_count || 0) }));
     } catch (error) {
       setLevelsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les niveaux." }));
+    }
+  }
+
+  async function loadModerationLogs() {
+    if (!selectedGuild) return;
+    setModerationLogsState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/moderation/logs", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des logs impossible (" + response.status + ")");
+      setModerationLogsState({ loading: false, error: "", logs: data.logs || [], total: Number(data.total || 0) });
+    } catch (error) {
+      setModerationLogsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les logs." }));
     }
   }
 
@@ -513,7 +536,28 @@ export default function App() {
       </section>}
       {apiState.data && ["moderation-logs", "moderation-infractions", "moderation-automatic"].includes(activePage) && <section className="moderation-settings">
         <div className="section-heading"><div><h3>{moderationTab === "logs" ? "Logs des actions" : moderationTab === "infractions" ? "Infractions" : "Actions automatiques"}</h3><p>Historique et suivi des événements de modération du serveur.</p></div></div>
-        {moderationTab === "logs" && <div className="moderation-panel moderation-tab-placeholder"><h4>📜 Logs des actions</h4><p>L'historique chronologique des actions manuelles apparaîtra ici : bannissements, exclusions, avertissements, mutes et suppressions de messages.</p><span>Prochaine étape : connecter les journaux existants à cet onglet.</span></div>}
+        {moderationTab === "logs" && <div className="moderation-panel moderation-logs-panel">
+          <div className="section-heading moderation-logs-heading">
+            <div><h4>📜 Historique des actions</h4><p>{moderationLogsState.total.toLocaleString("fr-FR")} action{moderationLogsState.total > 1 ? "s" : ""} enregistrée{moderationLogsState.total > 1 ? "s" : ""} · Les plus récentes en premier</p></div>
+            <button className="members-refresh" type="button" onClick={loadModerationLogs} disabled={moderationLogsState.loading}><RefreshCw size={14}/></button>
+          </div>
+          {moderationLogsState.error && <div className="auth-error">{moderationLogsState.error}</div>}
+          <div className="members-table-wrap">
+            <table className="members-table moderation-logs-table">
+              <thead><tr><th>Action</th><th>Membre concerné</th><th>Modérateur</th><th>Motif</th><th>Date</th></tr></thead>
+              <tbody>
+                {moderationLogsState.loading && !moderationLogsState.logs.length ? <tr><td colSpan="5" className="members-empty">Chargement des logs...</td></tr>
+                  : moderationLogsState.logs.length ? moderationLogsState.logs.map((entry, index) => <tr key={String(entry.timestamp) + "-" + index}>
+                    <td><span className="moderation-action-label">{entry.action}</span></td>
+                    <td><strong>{entry.member || (entry.user_id ? "Utilisateur (" + entry.user_id + ")" : "Inconnu")}</strong></td>
+                    <td>{entry.moderator || (entry.moderator_id ? "Utilisateur (" + entry.moderator_id + ")" : "Inconnu")}</td>
+                    <td className="moderation-reason-cell">{entry.reason || "Aucune raison indiquée"}</td>
+                    <td className="moderation-date-cell">{entry.date || "Date inconnue"}</td>
+                  </tr>) : <tr><td colSpan="5" className="members-empty">Aucune action de modération enregistrée pour le moment.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>}
         {moderationTab === "infractions" && <div className="moderation-panel moderation-tab-placeholder"><h4>⚠️ Infractions</h4><p>Retrouve les avertissements et sanctions de chaque membre, avec leur motif et leur date.</p><span>Prochaine étape : centraliser les infractions et leur historique.</span></div>}
         {moderationTab === "automatic" && <div className="moderation-panel moderation-tab-placeholder"><h4>🤖 Actions automatiques</h4><p>Consulte les détections et interventions de l'anti-raid, anti-spam, anti-publicité et de la modération IA.</p><span>Prochaine étape : connecter les événements automatiques.</span></div>}
       </section>}
