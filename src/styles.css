@@ -482,3 +482,9 @@
 .giveaway-participant-list span{color:#f0effa;font-size:11px}
 .giveaway-participant-list small{color:var(--text-muted);font-size:9px}
 @media(max-width:700px){.giveaways-heading-actions{width:100%}.giveaway-actions{justify-content:flex-start}.giveaway-form-grid{grid-template-columns:1fr}.giveaway-modal{padding:8px}.giveaway-modal-card{width:100%;max-height:94vh}}
+
+.giveaways-create{border:1px solid rgba(164,145,255,.35);background:linear-gradient(135deg,#7257d8,#5140a8);color:#fff;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 5px 16px rgba(89,67,180,.2)}
+.giveaways-create:hover{filter:brightness(1.1)}
+.giveaways-create:disabled{opacity:.45;cursor:not-allowed}
+.giveaway-modal-footer .primary-button{border:1px solid rgba(164,145,255,.35);background:#6852c9;color:#fff}
+.giveaway-modal-footer .secondary-button{border:1px solid var(--line);background:#1a2030;color:#d4d7e5}
