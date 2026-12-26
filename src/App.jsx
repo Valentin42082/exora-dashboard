@@ -40,6 +40,9 @@ export default function App() {
   const [giveawaysState, setGiveawaysState] = useState({ loading: false, error: "", active: [], history: [], enabled: true, stats: { active_count: 0, ended_count: 0, participants_active: 0 } });
   const [giveawayEditor, setGiveawayEditor] = useState({ open: false, mode: "create", item: null, saving: false, error: "" });
   const [giveawayDetail, setGiveawayDetail] = useState(null);
+  const [roleManagerName, setRoleManagerName] = useState("");
+  const [roleManagerColor, setRoleManagerColor] = useState("#8B75F5");
+  const [roleManagerState, setRoleManagerState] = useState({ loading: false, saving: false, error: "", success: "" });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -163,6 +166,54 @@ export default function App() {
       setLevelsState(current => ({ ...current, loading: false, error: "", members: data.members || [], total: Number(data.total || 0), page: Number(data.page || 1), pages: Number(data.pages || 1), query, sort, summary: data.summary || null, config: data.config || null, channels: data.channels || [], rewardRoles: data.reward_roles || [], roles: data.roles || [], cacheComplete: data.cache_complete !== false, cachedCount: Number(data.cached_count || 0) }));
     } catch (error) {
       setLevelsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les niveaux." }));
+    }
+  }
+
+  async function refreshManagedRoles() {
+    if (!selectedGuild || roleManagerState.loading) return;
+    setRoleManagerState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels?page=1&limit=1", {
+        credentials: "same-origin", cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des rôles impossible.");
+      setLevelsState(current => ({ ...current, roles: data.roles || [] }));
+      setRoleManagerState(current => ({ ...current, loading: false, error: "" }));
+    } catch (error) {
+      setRoleManagerState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les rôles." }));
+    }
+  }
+
+  async function createCustomRole(event) {
+    event.preventDefault();
+    if (!selectedGuild || roleManagerState.saving) return;
+    const name = roleManagerName.trim();
+    if (!name) {
+      setRoleManagerState(current => ({ ...current, error: "Saisis un nom de rôle." }));
+      return;
+    }
+    setRoleManagerState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels/roles", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, color: roleManagerColor }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Création du rôle impossible.");
+      setRoleManagerName("");
+      const rolesResponse = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/levels?page=1&limit=1", {
+        credentials: "same-origin", cache: "no-store",
+      });
+      const rolesData = await rolesResponse.json().catch(() => ({}));
+      if (rolesResponse.ok && rolesData.ok) {
+        setLevelsState(current => ({ ...current, roles: rolesData.roles || [] }));
+      }
+      setRoleManagerState({ loading: false, saving: false, error: "", success: "Le rôle « " + data.role.name + " » a bien été créé sur Discord." });
+    } catch (error) {
+      setRoleManagerState(current => ({ ...current, saving: false, error: error.message || "Impossible de créer le rôle." }));
     }
   }
 
@@ -666,6 +717,7 @@ export default function App() {
         <div className="nav-group"><div className="nav-label">GESTION</div>
           <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("modules")}><Package size={17}/> Modules</button>
           <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("giveaways")}><Gift size={17}/> Giveaways</button>
+          <button type="button" className={activePage === "custom-roles" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("custom-roles"); if (!levelsState.roles.length) refreshManagedRoles(); }}><ShieldCheck size={17}/> Rôles personnalisés</button>
         </div>
       </nav>
       <div className="sidebar-bottom"><div className="profile">
@@ -854,6 +906,36 @@ export default function App() {
             </table>
           </div>
           <div className="members-pagination"><span>Page {levelsState.page} sur {levelsState.pages} · {levelsState.total.toLocaleString("fr-FR")} profils</span><div><button type="button" onClick={() => loadLevels({ page: levelsState.page - 1 })} disabled={levelsState.loading || levelsState.page <= 1}><ChevronLeft size={15}/> Précédent</button><button type="button" onClick={() => loadLevels({ page: levelsState.page + 1 })} disabled={levelsState.loading || levelsState.page >= levelsState.pages}>Suivant <ChevronRight size={15}/></button></div></div>
+        </div>
+      </section>}
+
+      {apiState.data && activePage === "custom-roles" && <section className="custom-roles-section">
+        <div className="section-heading">
+          <div><h3>Rôles personnalisés</h3><p>Consulte les rôles attribuables du serveur et crée-en de nouveaux directement depuis Exora.</p></div>
+          <div className="giveaways-heading-actions">
+            <span className="updated"><span className="live-dot"/> {levelsState.roles.length} rôles</span>
+            <button className="members-refresh" type="button" onClick={refreshManagedRoles} disabled={roleManagerState.loading}><RefreshCw size={14} className={roleManagerState.loading ? "spin" : ""}/> Actualiser</button>
+          </div>
+        </div>
+        {roleManagerState.error && <div className="auth-error" role="alert">{roleManagerState.error}</div>}
+        {roleManagerState.success && <div className="server-config-success"><Check size={15}/>{roleManagerState.success}</div>}
+        <div className="custom-roles-layout">
+          <form className="custom-role-create-card" onSubmit={createCustomRole}>
+            <div className="server-config-card-heading"><span className="server-config-icon">✚</span><div><h4>Créer un rôle</h4><p>Le nouveau rôle sera ajouté à ton serveur Discord.</p></div></div>
+            <label className="welcome-editor-field"><span>Nom du rôle</span><input type="text" maxLength="100" placeholder="Ex. VIP, Créateur, Partenaire..." value={roleManagerName} onChange={event => setRoleManagerName(event.target.value)} disabled={roleManagerState.saving}/></label>
+            <label className="custom-role-color-field"><span>Couleur du rôle</span><span className="custom-role-color-control"><input type="color" value={roleManagerColor} onChange={event => setRoleManagerColor(event.target.value)} disabled={roleManagerState.saving}/><code>{roleManagerColor.toUpperCase()}</code></span></label>
+            <div className="custom-role-preview"><span style={{ backgroundColor: roleManagerColor }}/><strong style={{ color: roleManagerColor }}>{roleManagerName.trim() || "Aperçu du rôle"}</strong><small>Exora • Aperçu</small></div>
+            <button type="submit" className="server-config-save" disabled={roleManagerState.saving || !roleManagerName.trim()}>{roleManagerState.saving ? <><RefreshCw size={14} className="spin"/> Création...</> : <><Plus size={15}/> Créer le rôle</>}</button>
+            <p className="custom-role-permission-note">Ton compte et Exora doivent avoir la permission « Gérer les rôles ». Le rôle sera placé sous le rôle le plus élevé du bot.</p>
+          </form>
+          <div className="custom-roles-list-card">
+            <div className="custom-roles-list-heading"><div><h4>Rôles du serveur</h4><p>Les rôles gérés par une intégration et @everyone sont masqués.</p></div><span>{levelsState.roles.length}</span></div>
+            {roleManagerState.loading && !levelsState.roles.length ? <div className="custom-roles-empty">Chargement des rôles Discord...</div> :
+              levelsState.roles.length ? <div className="custom-roles-list">{[...levelsState.roles].sort((a, b) => Number(b.position || 0) - Number(a.position || 0)).map(role => <div className="custom-role-row" key={role.id}>
+                <span className="custom-role-dot"/><span className="custom-role-info"><strong>{role.name}</strong><small>Position {role.position} · ID {role.id}</small></span><span className="custom-role-tag">Discord</span>
+              </div>)}</div> :
+              <div className="custom-roles-empty">Aucun rôle attribuable trouvé sur ce serveur.</div>}
+          </div>
         </div>
       </section>}
 
