@@ -30,6 +30,7 @@ export default function App() {
   const [automaticActionsState, setAutomaticActionsState] = useState({ loading: false, error: "", events: [], total: 0 });
   const [automaticActionsQuery, setAutomaticActionsQuery] = useState("");
   const [automaticActionsFilter, setAutomaticActionsFilter] = useState("all");
+  const [advancedStatsState, setAdvancedStatsState] = useState({ loading: false, error: "", days: 30, data: null });
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -73,6 +74,10 @@ export default function App() {
   }
 
   useEffect(() => { loadSession(); }, []);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "advanced-stats") loadAdvancedStats(advancedStatsState.days);
+  }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "moderation-logs") {
@@ -278,6 +283,20 @@ export default function App() {
       setRoleManagerState(current => ({ ...current, loading: false, error: "", success: "Le rôle « " + role.name + " » a été supprimé du serveur." }));
     } catch (error) {
       setRoleManagerState(current => ({ ...current, loading: false, error: error.message || "Impossible de supprimer le rôle." }));
+    }
+  }
+
+  async function loadAdvancedStats(days = advancedStatsState.days) {
+    if (!selectedGuild) return;
+    setAdvancedStatsState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const params = new URLSearchParams({ days: String(days) });
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/stats?" + params.toString(), { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des statistiques impossible (" + response.status + ")");
+      setAdvancedStatsState({ loading: false, error: "", days, data });
+    } catch (error) {
+      setAdvancedStatsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les statistiques." }));
     }
   }
 
@@ -920,6 +939,7 @@ export default function App() {
       <nav className="side-nav" aria-label="Navigation principale">
         <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
+          <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques avancées</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
           <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
@@ -992,6 +1012,57 @@ export default function App() {
           </div>
           <div className="overview-chart-legend"><span><i/> Messages par jour</span><span>Fuseau UTC</span></div>
         </div>
+      </section>}
+      {apiState.data && activePage === "advanced-stats" && <section className="advanced-stats-page">
+        <div className="section-heading advanced-stats-heading">
+          <div><h3>Statistiques avancées</h3><p>Analyse l’activité réelle de ton serveur sur la période choisie.</p></div>
+          <div className="advanced-stats-actions">
+            {[7, 30, 90].map(days => <button type="button" key={days} className={advancedStatsState.days === days ? "chosen" : ""} onClick={() => loadAdvancedStats(days)} disabled={advancedStatsState.loading}>{days} jours</button>)}
+            <button type="button" className="advanced-stats-refresh" onClick={() => loadAdvancedStats()} disabled={advancedStatsState.loading}><RefreshCw size={14} className={advancedStatsState.loading ? "spin" : ""}/> Actualiser</button>
+          </div>
+        </div>
+        {advancedStatsState.error && <div className="auth-error" role="alert">{advancedStatsState.error}</div>}
+        {advancedStatsState.data && <>
+          <div className="advanced-stats-coverage">
+            <span><span className="live-dot"/> {advancedStatsState.data.recorded_days || 0} jour(s) avec des données sur {advancedStatsState.days}</span>
+            <span>{advancedStatsState.data.first_recorded_day ? "Suivi commencé le " + new Date(advancedStatsState.data.first_recorded_day + "T12:00:00Z").toLocaleDateString("fr-FR") : "Aucun historique enregistré pour le moment"}</span>
+          </div>
+          <div className="overview-stats-grid advanced-stats-grid">
+            <article className="overview-stat-card"><span className="overview-stat-icon blue">▣</span><span className="overview-stat-label">Messages enregistrés</span><strong>{Number(advancedStatsState.data.totals?.messages || 0).toLocaleString("fr-FR")}</strong><small>Sur les jours effectivement suivis</small></article>
+            <article className="overview-stat-card"><span className="overview-stat-icon orange">↗</span><span className="overview-stat-label">Arrivées</span><strong>{Number(advancedStatsState.data.totals?.joins || 0).toLocaleString("fr-FR")}</strong><small>Nouveaux membres détectés</small></article>
+            <article className="overview-stat-card"><span className="overview-stat-icon pink">↘</span><span className="overview-stat-label">Départs</span><strong>{Number(advancedStatsState.data.totals?.leaves || 0).toLocaleString("fr-FR")}</strong><small>Suivi activé après cette mise à jour</small></article>
+            <article className="overview-stat-card"><span className="overview-stat-icon green">盾</span><span className="overview-stat-label">Blocages sécurité</span><strong>{Number(advancedStatsState.data.totals?.blocks || 0).toLocaleString("fr-FR")}</strong><small>Événements enregistrés par Exora</small></article>
+          </div>
+          <div className="overview-chart-panel advanced-stats-chart">
+            <div className="section-heading"><div><h3>Messages par jour</h3><p>Les jours sans enregistrement restent identifiés comme données inconnues.</p></div></div>
+            <div className="advanced-stats-bars">
+              {(advancedStatsState.data.series || []).map((day, index, all) => {
+                const known = day.recorded === true;
+                const max = Math.max(1, ...all.filter(item => item.recorded).map(item => Number(item.messages || 0)));
+                const height = known ? Math.max(3, Math.round(Number(day.messages || 0) / max * 100)) : 0;
+                return <div className={"advanced-stats-bar-column" + (known ? "" : " unknown")} key={day.date || day.day + "-" + index} title={known ? (day.date + " : " + Number(day.messages || 0) + " messages") : (day.date + " : aucune donnée enregistrée")}>
+                  <strong>{known ? Number(day.messages || 0).toLocaleString("fr-FR") : "—"}</strong>
+                  <div className="advanced-stats-bar-track"><i style={{ height: height + "%" }}/></div>
+                  <small>{advancedStatsState.days === 7 ? day.day : (index % (advancedStatsState.days === 30 ? 3 : 10) === 0 ? day.day : "")}</small>
+                </div>;
+              })}
+            </div>
+            <div className="overview-chart-legend"><span><i/> Messages suivis</span><span>Fuseau UTC · — = aucune donnée</span></div>
+          </div>
+          <div className="overview-chart-panel advanced-stats-chart">
+            <div className="section-heading"><div><h3>Mouvements de membres</h3><p>Arrivées et départs enregistrés quotidiennement.</p></div></div>
+            <div className="advanced-stats-movement-list">
+              {(advancedStatsState.data.series || []).filter(day => day.recorded).slice(-14).map(day => <div className="advanced-stats-movement-row" key={day.date}>
+                <strong>{new Date(day.date + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</strong>
+                <span><i className="join-dot"/> +{Number(day.joins || 0)} arrivées</span>
+                <span><i className="leave-dot"/> −{Number(day.leaves || 0)} départs</span>
+                <span><i className="block-dot"/> {Number(day.blocks || 0)} blocages</span>
+              </div>)}
+              {!advancedStatsState.data.recorded_days && <div className="advanced-stats-no-data">Aucune donnée quotidienne n’a encore été enregistrée pour cette période.</div>}
+            </div>
+          </div>
+        </>}
+        {!advancedStatsState.data && advancedStatsState.loading && <div className="advanced-stats-loading">Chargement des statistiques…</div>}
       </section>}
       {apiState.data && activePage === "members" && <section className="members-section">
         <div className="section-heading">
