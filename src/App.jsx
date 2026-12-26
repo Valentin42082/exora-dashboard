@@ -1256,8 +1256,8 @@ export default function App() {
       </section>}
       {apiState.data && activePage === "captcha" && <section className="captcha-page">
         <div className="section-heading">
-          <div><h3>CAPTCHA & Sécurité</h3><p>Configure le système de vérification des nouveaux membres pour <strong>{selectedGuild?.name}</strong>. Chaque serveur possède ses propres réglages.</p></div>
-          <button type="button" className="members-refresh" onClick={loadCaptchaConfig} disabled={captchaState.loading}><RefreshCw size={14} className={captchaState.loading ? "spin" : ""}/> Actualiser</button>
+          <div><h3>CAPTCHA & Sécurité</h3><p>Configure le système de vérification de <strong>{selectedGuild?.name}</strong>. Les réglages sont propres à ce serveur et ne modifient pas les autres.</p><small className="captcha-server-id">Serveur sélectionné : {selectedGuild?.id}</small></div>
+          <button type="button" className="captcha-refresh" onClick={loadCaptchaConfig} disabled={captchaState.loading}><RefreshCw size={14} className={captchaState.loading ? "spin" : ""}/> <span>{captchaState.loading ? "Actualisation..." : "Actualiser"}</span></button>
         </div>
         {captchaState.error && <div className="auth-error" role="alert">{captchaState.error}</div>}
         {captchaState.success && <div className="server-config-success"><Check size={15}/>{captchaState.success}</div>}
