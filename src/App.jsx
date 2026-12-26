@@ -323,7 +323,7 @@ export default function App() {
   }
 
   const moduleLabels = {
-    lovecalc: ["Calculateur d'amour", "Jeu de compatibilité entre membres.", "Communauté"],
+    lovecalc: ["Calculateur d’amour", "Commande /lovecalc : calcule un score de compatibilité ludique entre deux membres.", "Divertissement"],
     ai_auto_reply: ["Réponses IA", "Réponses automatiques de l'assistant Exora.", "Intelligence artificielle"],
     ai_nsfw_guard: ["Protection IA", "Détection et protection contre les contenus inappropriés.", "Intelligence artificielle"],
     mod_logs: ["Logs de modération", "Historique des actions et événements de modération.", "Modération"],
