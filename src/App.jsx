@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -19,6 +19,7 @@ export default function App() {
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
   const [moderationTab, setModerationTab] = useState("config");
+  const [activePage, setActivePage] = useState("overview");
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
   const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], roles: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
@@ -275,15 +276,44 @@ export default function App() {
   </main>;
 
   return <main className="auth-page server-page">
+    {apiState.data && <aside className="sidebar dashboard-sidebar">
+      <div className="brand"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></div>
+      <div className="server-switch dashboard-server-label">
+        {guildIcon(selectedGuild) ? <img className="dashboard-guild-icon" src={guildIcon(selectedGuild)} alt=""/> : <span className="server-avatar violet">{(selectedGuild?.name || "E").slice(0,1).toUpperCase()}</span>}
+        <span className="server-copy"><strong>{selectedGuild?.name || "Serveur"}</strong><small>Serveur sélectionné</small></span>
+        <Check size={15}/>
+      </div>
+      <nav className="side-nav" aria-label="Navigation principale">
+        <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
+          <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
+          <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
+          <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
+        </div>
+        <div className="nav-group"><div className="nav-label">MODÉRATION</div>
+          <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
+          <button type="button" className={activePage === "moderation-logs" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-logs"); setModerationTab("logs"); }}><ClipboardList size={17}/> Logs des actions</button>
+          <button type="button" className={activePage === "moderation-infractions" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-infractions"); setModerationTab("infractions"); }}><AlertTriangle size={17}/> Infractions</button>
+          <button type="button" className={activePage === "moderation-automatic" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-automatic"); setModerationTab("automatic"); }}><Zap size={17}/> Actions automatiques</button>
+        </div>
+        <div className="nav-group"><div className="nav-label">GESTION</div>
+          <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("modules")}><Package size={17}/> Modules</button>
+        </div>
+      </nav>
+      <div className="sidebar-bottom"><div className="profile">
+        {avatarUrl(auth.user) ? <img className="profile-avatar" src={avatarUrl(auth.user)} alt=""/> : <span className="profile-avatar">{(auth.user?.username || "D")[0].toUpperCase()}</span>}
+        <span className="profile-copy"><strong>{auth.user?.globalName || auth.user?.username}</strong><small>Connecté avec Discord</small></span>
+        <button className="icon-btn" type="button" onClick={logout} title="Se déconnecter"><LogOut size={15}/></button>
+      </div></div>
+    </aside>}
     <header className="auth-brand"><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
-    <section className="server-content">
+    <section className={apiState.data ? "server-content dashboard-content" : "server-content"}>
       <div className="eyebrow">CONNEXION RÉUSSIE</div>
       <h1>Choisis ton <em>serveur.</em></h1>
       <p className="server-intro">Voici les serveurs sur lesquels ton compte possède les permissions Administrateur ou Gérer le serveur.</p>
       <div className="server-count"><Server size={16}/> {auth.guilds.length} serveur{auth.guilds.length > 1 ? "s" : ""} accessible{auth.guilds.length > 1 ? "s" : ""}</div>
       {auth.guilds.length ? <div className="real-guild-grid">{auth.guilds.map(guild => {
         const icon = guildIcon(guild);
-        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setApiState({ loading: false, error: "", data: null }); setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true }); }}>
+        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setActivePage("overview"); setApiState({ loading: false, error: "", data: null }); setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true }); }}>
           {icon ? <img className="guild-icon" src={icon} alt=""/> : <span className="guild-placeholder">{guild.name.slice(0, 1).toUpperCase()}</span>}
           <span className="guild-name">{guild.name}</span>
           <span className="guild-permission">{guild.owner ? "Propriétaire" : "Gestionnaire"}</span>
@@ -293,7 +323,7 @@ export default function App() {
       {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
-      {apiState.data && <section className="overview-section">
+      {apiState.data && activePage === "overview" && <section className="overview-section">
         <div className="section-heading overview-heading">
           <div><h3>Vue d'ensemble</h3><p>Les indicateurs de ton serveur, synchronisés avec Exora.</p></div>
           <span className="updated"><span className="live-dot"/> Données en direct</span>
@@ -320,7 +350,7 @@ export default function App() {
           <div className="overview-chart-legend"><span><i/> Messages par jour</span><span>Fuseau UTC</span></div>
         </div>
       </section>}
-      {apiState.data && <section className="members-section">
+      {apiState.data && activePage === "members" && <section className="members-section">
         <div className="section-heading">
           <div><h3>Membres du serveur</h3><p>Consulte les profils, les rôles et les dates d'arrivée des membres Discord.</p></div>
           <span className="updated"><span className="live-dot"/> {membersState.total.toLocaleString("fr-FR")} résultat{membersState.total > 1 ? "s" : ""}</span>
@@ -366,7 +396,7 @@ export default function App() {
           </div>
         </div>
       </section>}
-      {apiState.data && <section className="levels-section">
+      {apiState.data && activePage === "levels" && <section className="levels-section">
         <div className="section-heading">
           <div><h3>Niveaux & expérience</h3><p>Classement XP, progression des membres et paramètres du système de niveaux.</p></div>
           <span className="updated"><span className="live-dot"/> {levelsState.total.toLocaleString("fr-FR")} profils</span>
@@ -455,7 +485,7 @@ export default function App() {
           <div className="members-pagination"><span>Page {levelsState.page} sur {levelsState.pages} · {levelsState.total.toLocaleString("fr-FR")} profils</span><div><button type="button" onClick={() => loadLevels({ page: levelsState.page - 1 })} disabled={levelsState.loading || levelsState.page <= 1}><ChevronLeft size={15}/> Précédent</button><button type="button" onClick={() => loadLevels({ page: levelsState.page + 1 })} disabled={levelsState.loading || levelsState.page >= levelsState.pages}>Suivant <ChevronRight size={15}/></button></div></div>
         </div>
       </section>}
-      {apiState.data && <section className="module-management">
+      {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
           <div><h3>Modules du serveur</h3><p>Les changements sont enregistrés directement sur Exora.</p></div>
           <span className="updated"><span className="live-dot"/> Synchronisé avec Orion</span>
@@ -479,7 +509,7 @@ export default function App() {
           })}
         </div>
       </section>}
-      {apiState.data && <section className="moderation-settings">
+      {apiState.data && ["moderation-logs", "moderation-infractions", "moderation-automatic"].includes(activePage) && <section className="moderation-settings">
         <div className="section-heading">
           <div><h3>Modération</h3><p>Chaque outil de modération est accessible dans son propre onglet.</p></div>
         </div>
@@ -493,7 +523,7 @@ export default function App() {
         {moderationTab === "infractions" && <div className="moderation-panel moderation-tab-placeholder"><h4>⚠️ Infractions</h4><p>Retrouve les avertissements et sanctions de chaque membre, avec leur motif et leur date.</p><span>Prochaine étape : centraliser les infractions et leur historique.</span></div>}
         {moderationTab === "automatic" && <div className="moderation-panel moderation-tab-placeholder"><h4>🤖 Actions automatiques</h4><p>Consulte les détections et interventions de l'anti-raid, anti-spam, anti-publicité et de la modération IA.</p><span>Prochaine étape : connecter les événements automatiques.</span></div>}
       </section>}
-      {apiState.data && moderationTab === "config" && <section className="moderation-settings">
+      {apiState.data && activePage === "moderation-config" && <section className="moderation-settings">
         <div className="section-heading">
           <div><h3>Configuration de la modération</h3><p>Personnalise les journaux et les protections de ton serveur.</p></div>
           <span className="updated"><span className="live-dot"/> Paramètres Exora</span>
