@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -37,6 +37,7 @@ export default function App() {
   const [welcomeTab, setWelcomeTab] = useState("welcome");
   const [ticketsState, setTicketsState] = useState({ saving: false, deploying: false, error: "", success: "", panel_channel: "", support_role: "", log_channel: "", title: "🎫 Support — Ouvrir un Ticket", description: "Explique ta demande clairement : l’équipe te répondra dès que possible.", color: "#06b6d4", footer: "Exora • Centre d’Assistance", counter: 0 });
   const [transcriptsState, setTranscriptsState] = useState({ loading: false, error: "", transcripts: [], selected: null });
+  const [giveawaysState, setGiveawaysState] = useState({ loading: false, error: "", active: [], history: [], enabled: true, stats: { active_count: 0, ended_count: 0, participants_active: 0 } });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -85,6 +86,12 @@ export default function App() {
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "tickets") {
       loadTicketTranscripts();
+    }
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "giveaways") {
+      loadGiveaways();
     }
   }, [activePage, selectedGuild?.id, apiState.data]);
 
@@ -413,6 +420,25 @@ export default function App() {
     }
   }
 
+  async function loadGiveaways() {
+    if (!selectedGuild) return;
+    setGiveawaysState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/giveaways", {
+        credentials: "same-origin", cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des giveaways impossible.");
+      setGiveawaysState({
+        loading: false, error: "", active: data.active || [], history: data.history || [],
+        enabled: data.enabled !== false,
+        stats: data.stats || { active_count: 0, ended_count: 0, participants_active: 0 },
+      });
+    } catch (error) {
+      setGiveawaysState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les giveaways." }));
+    }
+  }
+
   async function toggleModule(moduleKey) {
     if (!selectedGuild || !apiState.data || savingModule) return;
     const currentModules = apiState.data.config?.modules || {};
@@ -593,6 +619,7 @@ export default function App() {
         </div>
         <div className="nav-group"><div className="nav-label">GESTION</div>
           <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("modules")}><Package size={17}/> Modules</button>
+          <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("giveaways")}><Gift size={17}/> Giveaways</button>
         </div>
       </nav>
       <div className="sidebar-bottom"><div className="profile">
@@ -972,6 +999,44 @@ export default function App() {
             />
           </div>
         </div>}
+      </section>}
+      {apiState.data && activePage === "giveaways" && <section className="giveaways-page">
+        <div className="section-heading">
+          <div><h3>Giveaways & concours</h3><p>Consulte les concours publiés sur ce serveur, leurs participations et les derniers gagnants.</p></div>
+          <button type="button" className="members-refresh giveaways-refresh" onClick={loadGiveaways} disabled={giveawaysState.loading}><RefreshCw size={14} className={giveawaysState.loading ? "spin" : ""}/> Actualiser</button>
+        </div>
+        {!giveawaysState.enabled && <div className="giveaways-notice">Le module Giveaways est actuellement désactivé. Les concours déjà enregistrés restent consultables.</div>}
+        {giveawaysState.error && <div className="auth-error" role="alert">{giveawaysState.error}</div>}
+        <div className="giveaways-stats-grid">
+          <article className="giveaways-stat-card"><span><Gift size={15}/> Concours en cours</span><strong>{giveawaysState.stats.active_count}</strong><small>Giveaways actifs enregistrés</small></article>
+          <article className="giveaways-stat-card"><span><Trophy size={15}/> Concours terminés</span><strong>{giveawaysState.stats.ended_count}</strong><small>Derniers concours archivés</small></article>
+          <article className="giveaways-stat-card"><span><Users size={15}/> Participations</span><strong>{giveawaysState.stats.participants_active}</strong><small>Sur les concours en cours</small></article>
+        </div>
+        <div className="giveaways-list-panel">
+          <div className="giveaways-panel-heading"><div><h4>🎁 Concours en cours</h4><p>Les concours actifs publiés sur Discord.</p></div></div>
+          {giveawaysState.loading && !giveawaysState.active.length ? <div className="giveaways-empty">Chargement des concours…</div> : giveawaysState.active.length ? <div className="giveaways-list">{giveawaysState.active.map(item => <article className="giveaway-row" key={item.id}>
+            <div className="giveaway-row-main">
+              <div className="giveaway-title-line"><strong>{item.name}</strong><span className="giveaway-status-active">En cours</span></div>
+              <p>{item.reward}</p>
+              <small>{item.channel_name} · Créé par {item.host_name} · {item.participants} participant{item.participants > 1 ? "s" : ""} · {item.winner_count} gagnant{item.winner_count > 1 ? "s" : ""}</small>
+              <small><Clock size={12}/> Fin : {item.end_time ? new Date(item.end_time * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "Date inconnue"}</small>
+            </div>
+            <a href={item.message_url} target="_blank" rel="noreferrer">Voir sur Discord <ArrowRight size={13}/></a>
+          </article>)}</div> : <div className="giveaways-empty">Aucun concours en cours sur ce serveur.</div>}
+        </div>
+        <div className="giveaways-list-panel">
+          <div className="giveaways-panel-heading"><div><h4>🏆 Historique récent</h4><p>Les 20 derniers concours terminés.</p></div></div>
+          {giveawaysState.history.length ? <div className="giveaways-list">{giveawaysState.history.map(item => <article className="giveaway-row giveaway-row-ended" key={item.id}>
+            <div className="giveaway-row-main">
+              <div className="giveaway-title-line"><strong>{item.name}</strong><span className="giveaway-status-ended">Terminé</span></div>
+              <p>{item.reward}</p>
+              <small>{item.channel_name} · {item.participants} participant{item.participants > 1 ? "s" : ""} · {item.winner_count} gagnant{item.winner_count > 1 ? "s" : ""} prévu{item.winner_count > 1 ? "s" : ""}</small>
+              <small>Gagnant(s) : {item.winners?.length ? item.winners.map(winner => winner.name).join(", ") : "Non disponible"}</small>
+            </div>
+            <a href={item.message_url} target="_blank" rel="noreferrer">Voir sur Discord <ArrowRight size={13}/></a>
+          </article>)}</div> : <div className="giveaways-empty">Aucun concours terminé dans l’historique.</div>}
+        </div>
+        <p className="giveaways-next-step">La consultation est en place. La création et la gestion des concours depuis le dashboard seront ajoutées dans la prochaine étape.</p>
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
