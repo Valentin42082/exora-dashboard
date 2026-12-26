@@ -36,6 +36,7 @@ export default function App() {
   const [serverConfigState, setServerConfigState] = useState({ saving: false, error: "", success: "", config: {} });
   const [welcomeTab, setWelcomeTab] = useState("welcome");
   const [ticketsState, setTicketsState] = useState({ saving: false, deploying: false, error: "", success: "", panel_channel: "", support_role: "", log_channel: "", title: "🎫 Support — Ouvrir un Ticket", description: "Explique ta demande clairement : l’équipe te répondra dès que possible.", color: "#06b6d4", footer: "Exora • Centre d’Assistance", counter: 0 });
+  const [transcriptsState, setTranscriptsState] = useState({ loading: false, error: "", transcripts: [], selected: null });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -78,6 +79,12 @@ export default function App() {
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "moderation-automatic") {
       loadAutomaticActions();
+    }
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "tickets") {
+      loadTicketTranscripts();
     }
   }, [activePage, selectedGuild?.id, apiState.data]);
 
@@ -388,6 +395,21 @@ export default function App() {
       setTicketsState(current => ({ ...current, deploying: false, error: "", success: "Panneau publié dans le salon configuré." }));
     } catch (error) {
       setTicketsState(current => ({ ...current, deploying: false, error: error.message || "Impossible de publier le panneau." }));
+    }
+  }
+
+  async function loadTicketTranscripts() {
+    if (!selectedGuild) return;
+    setTranscriptsState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/tickets/transcripts", {
+        credentials: "same-origin", cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des transcriptions impossible.");
+      setTranscriptsState(current => ({ ...current, loading: false, error: "", transcripts: data.transcripts || [] }));
+    } catch (error) {
+      setTranscriptsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les transcriptions." }));
     }
   }
 
@@ -914,6 +936,42 @@ export default function App() {
           </div>
           <p className="welcome-preview-note">Le bouton d’ouverture lance le formulaire actuel. Les tickets privés, le rôle support, la fermeture et les transcriptions conservent leur fonctionnement.</p>
         </aside>
+        <section className="tickets-transcripts-panel">
+          <div className="tickets-transcripts-heading">
+            <div><h4>📚 Archives des transcriptions</h4><p>{transcriptsState.transcripts.length.toLocaleString("fr-FR")} transcription{transcriptsState.transcripts.length > 1 ? "s" : ""} enregistrée{transcriptsState.transcripts.length > 1 ? "s" : ""} pour ce serveur.</p></div>
+            <button type="button" className="members-refresh" onClick={loadTicketTranscripts} disabled={transcriptsState.loading}><RefreshCw size={14} className={transcriptsState.loading ? "spin" : ""}/> Actualiser</button>
+          </div>
+          {transcriptsState.error && <div className="auth-error" role="alert">{transcriptsState.error}</div>}
+          {transcriptsState.loading && !transcriptsState.transcripts.length ? <div className="tickets-transcripts-empty">Chargement des transcriptions...</div>
+            : transcriptsState.transcripts.length ? <div className="tickets-transcripts-list">
+              {transcriptsState.transcripts.map(item => (
+                <article className="tickets-transcript-row" key={item.id}>
+                  <div className="tickets-transcript-main">
+                    <strong>{item.ticket_name || "Ticket"}</strong>
+                    <span>Fermé par {item.closed_by || "Inconnu"} · {item.closed_at || "Date inconnue"}</span>
+                  </div>
+                  <div className="tickets-transcript-actions">
+                    <button type="button" className="tickets-transcript-view" onClick={() => setTranscriptsState(current => ({ ...current, selected: item }))}>Consulter</button>
+                    {item.pastebin_link && <a href={item.pastebin_link} target="_blank" rel="noreferrer">Pastebin</a>}
+                  </div>
+                </article>
+              ))}
+            </div> : <div className="tickets-transcripts-empty">Aucune transcription pour le moment. Elles apparaîtront ici à la fermeture d’un ticket.</div>}
+        </section>
+        {transcriptsState.selected && <div className="tickets-transcript-modal" role="dialog" aria-modal="true" aria-label={"Transcription " + transcriptsState.selected.ticket_name}>
+          <div className="tickets-transcript-modal-card">
+            <div className="tickets-transcript-modal-header">
+              <div><strong>{transcriptsState.selected.ticket_name}</strong><small>Transcription HTML enregistrée par Exora</small></div>
+              <button type="button" onClick={() => setTranscriptsState(current => ({ ...current, selected: null }))} aria-label="Fermer la transcription">✕</button>
+            </div>
+            <iframe
+              title={"Transcription de " + transcriptsState.selected.ticket_name}
+              src={"/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/tickets/transcripts/" + encodeURIComponent(transcriptsState.selected.id)}
+              sandbox=""
+              loading="lazy"
+            />
+          </div>
+        </div>}
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
