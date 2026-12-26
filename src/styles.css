@@ -203,3 +203,36 @@
   .moderation-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 6px; }
   .moderation-tab { padding: 10px 8px; font-size: 12px; }
 }
+
+
+/* Exora dashboard sidebar navigation */
+.dashboard-sidebar{width:254px}
+.dashboard-server-label{margin-top:4px;cursor:default}
+.dashboard-guild-icon{width:35px;height:35px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.dashboard-server-label>svg{color:#62d7a4}
+.dashboard-brand{width:auto;margin:0 30px 0 284px;max-width:none;min-height:74px}
+.dashboard-content{width:auto;max-width:1450px;margin:34px 30px 50px 284px}
+.dashboard-content>.eyebrow,.dashboard-content>h1,.dashboard-content>.server-intro,.dashboard-content>.server-count{max-width:100%}
+.dashboard-content .overview-section,.dashboard-content .members-section,.dashboard-content .levels-section,.dashboard-content .module-management,.dashboard-content .moderation-settings{margin-top:24px}
+.dashboard-content .server-actions{margin-top:24px}
+.dashboard-content .auth-security{justify-content:flex-start;padding-bottom:15px}
+.dashboard-sidebar .side-nav{padding-top:27px}
+.dashboard-sidebar .profile-avatar{object-fit:cover;flex-shrink:0}
+.dashboard-sidebar .profile button{flex-shrink:0}
+@media(max-width:900px){
+  .dashboard-sidebar{width:220px;padding-left:12px;padding-right:12px}
+  .dashboard-brand{margin-left:244px;margin-right:20px}
+  .dashboard-content{margin-left:244px;margin-right:20px}
+}
+@media(max-width:640px){
+  .dashboard-sidebar{position:relative;inset:auto;width:auto;height:auto;padding:12px 12px 6px;border-right:0;border-bottom:1px solid var(--line)}
+  .dashboard-sidebar .brand,.dashboard-sidebar .dashboard-server-label,.dashboard-sidebar .sidebar-bottom{display:none}
+  .dashboard-sidebar .side-nav{display:flex;gap:8px;overflow-x:auto;padding:0 0 7px;scrollbar-width:thin}
+  .dashboard-sidebar .nav-group{display:contents}
+  .dashboard-sidebar .nav-label{display:none}
+  .dashboard-sidebar .nav-item{width:auto;min-width:max-content;height:38px;padding:0 11px;margin:0;font-size:11px}
+  .dashboard-brand{width:auto;margin:0 14px;min-height:58px}
+  .dashboard-content{width:auto;margin:22px 14px 35px}
+  .dashboard-content>.section-heading{align-items:flex-start}
+  .dashboard-content .overview-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
