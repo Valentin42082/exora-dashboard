@@ -654,3 +654,52 @@
 .reaction-role-delete:disabled{opacity:.5;cursor:wait}
 @media(max-width:900px){.reaction-role-panels{grid-template-columns:1fr}.reaction-role-entry{grid-template-columns:27px minmax(140px,1fr) minmax(130px,1fr) minmax(75px,.5fr) 34px}}
 @media(max-width:650px){.reaction-roles-page .section-heading{align-items:flex-start;flex-direction:column}.reaction-roles-heading-actions{width:100%;justify-content:space-between}.reaction-role-fields{grid-template-columns:1fr}.reaction-role-description,.reaction-role-everyone{grid-column:auto}.reaction-role-entry{grid-template-columns:27px minmax(0,1fr) minmax(0,1fr) 34px}.reaction-role-emoji{grid-column:2/4}.reaction-role-remove{grid-column:4;grid-row:1/3;align-self:center}.reaction-role-editor-footer{align-items:stretch;flex-direction:column}.reaction-role-editor-footer>div{justify-content:flex-end}.reaction-role-editor{padding:16px}}
+
+
+/* Rôles par boutons — contraste des boutons du dashboard */
+.reaction-roles-page button.primary-button,
+.reaction-role-panel-actions button.primary-button{
+  border:1px solid rgba(164,145,255,.42);
+  border-radius:9px;
+  background:linear-gradient(135deg,#7257d8,#5140a8);
+  color:#fff!important;
+  font-family:inherit;
+  font-weight:700;
+}
+.reaction-roles-page button.primary-button:hover:not(:disabled),
+.reaction-role-panel-actions button.primary-button:hover:not(:disabled){
+  background:linear-gradient(135deg,#8065e8,#604dbb);
+  color:#fff!important;
+  filter:brightness(1.06);
+}
+.reaction-role-editor-footer button.secondary-button,
+.reaction-role-panel-actions button.secondary-button{
+  border:1px solid rgba(148,163,184,.2);
+  border-radius:9px;
+  background:#202638;
+  color:#e2e5f0!important;
+  font-family:inherit;
+  font-weight:650;
+}
+.reaction-role-editor-footer button.secondary-button:hover,
+.reaction-role-panel-actions button.secondary-button:hover{
+  border-color:rgba(185,168,255,.4);
+  background:#2a3045;
+  color:#fff!important;
+}
+.reaction-role-editor-footer button.server-config-save{
+  min-width:150px;
+  min-height:36px;
+  border-radius:9px;
+  background:linear-gradient(135deg,#9275f4,#7158cf);
+  color:#fff!important;
+}
+.reaction-roles-heading-actions button.primary-button{
+  min-height:38px;
+  padding:0 14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  white-space:nowrap;
+}
