@@ -656,8 +656,8 @@ export default function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement du panel impossible.");
       setReactionRoleEditor(current => ({ ...current, open: false }));
-      setReactionRolesState(current => ({ ...current, saving: false, success: editing ? "Panel modifié. Publie-le pour appliquer les changements sur Discord." : "Panel créé. Tu peux maintenant le publier sur Discord.", error: "" }));
       await loadReactionRoles();
+      setReactionRolesState(current => ({ ...current, saving: false, success: editing ? "Panel modifié. Publie-le pour appliquer les changements sur Discord." : "Panel créé. Tu peux maintenant le publier sur Discord.", error: "" }));
     } catch (error) {
       setReactionRolesState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer le panel." }));
     }
@@ -670,8 +670,8 @@ export default function App() {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/reaction-roles/" + encodeURIComponent(panel.id) + "/deploy", { method: "POST", credentials: "same-origin", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Publication du panel impossible.");
-      setReactionRolesState(current => ({ ...current, deploying: "", success: "Panel publié sur Discord (" + Number(data.published_messages || 1) + " message(s)).", error: "" }));
       await loadReactionRoles();
+      setReactionRolesState(current => ({ ...current, deploying: "", success: "Panel publié sur Discord (" + Number(data.published_messages || 1) + " message(s)).", error: "" }));
     } catch (error) {
       setReactionRolesState(current => ({ ...current, deploying: "", error: error.message || "Impossible de publier le panel." }));
     }
