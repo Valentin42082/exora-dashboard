@@ -814,3 +814,6 @@
 @media (max-width: 620px) {
   .community-row-actions { width: 100%; margin-left: 0; justify-content: flex-start; }
 }
+
+@keyframes community-refresh-spin { to { transform: rotate(360deg); } }
+.community-refresh .spin { animation: community-refresh-spin .8s linear infinite; }
