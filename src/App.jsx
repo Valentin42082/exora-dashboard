@@ -1054,8 +1054,16 @@ export default function App() {
         <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
           <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques avancées</button>
-          <button type="button" className={activePage === "community" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("community")}><CalendarDays size={17}/> Communauté</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
+          <div className="nav-group"><div className="nav-label">COMMUNAUTÉ</div>
+            <button type="button" className={activePage === "birthdays" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("birthdays")}><Cake size={17}/> Anniversaires</button>
+            <button type="button" className={activePage === "events" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("events")}><CalendarDays size={17}/> Événements</button>
+            <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("leaderboard")}><Medal size={17}/> Classement</button>
+            <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
+            <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
+            <button type="button" className={activePage === "starboards" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("starboards")}><Star size={17}/> Starboards</button>
+          </div>
+
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
           <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
           <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
@@ -1179,20 +1187,12 @@ export default function App() {
         </>}
         {!advancedStatsState.data && advancedStatsState.loading && <div className="advanced-stats-loading">Chargement des statistiques…</div>}
       </section>}
-      {apiState.data && activePage === "community" && <section className="community-section">
-        <div className="section-heading"><div><h3>Communauté</h3><p>Anniversaires, événements Discord et classements des membres.</p></div><button className="members-refresh community-refresh" type="button" onClick={loadCommunity} disabled={communityState.loading} title="Actualiser les données" aria-label="Actualiser les données"><RefreshCw size={14} className={communityState.loading ? "spin" : ""}/></button></div>
-        <div className="welcome-editor-tabs community-tabs" role="tablist" aria-label="Outils de communauté">
-          <button type="button" role="tab" aria-selected={communityState.tab === "birthdays"} className={communityState.tab === "birthdays" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "birthdays" }))}><Cake size={15}/> Anniversaires</button>
-          <button type="button" role="tab" aria-selected={communityState.tab === "events"} className={communityState.tab === "events" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "events" }))}><CalendarDays size={15}/> Événements</button>
-          <button type="button" role="tab" aria-selected={communityState.tab === "leaderboard"} className={communityState.tab === "leaderboard" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "leaderboard" }))}><Medal size={15}/> Classement</button>
-          <button type="button" role="tab" aria-selected={communityState.tab === "custom-commands"} className={communityState.tab === "custom-commands" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "custom-commands" }))}><Code size={15}/> Commandes personnalisées</button>
-          <button type="button" role="tab" aria-selected={communityState.tab === "word-reactions"} className={communityState.tab === "word-reactions" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "word-reactions" }))}><MessageSquareText size={15}/> Réactions de mots</button>
-          <button type="button" role="tab" aria-selected={communityState.tab === "starboards"} className={communityState.tab === "starboards" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "starboards" }))}><Star size={15}/> Starboards</button>
-        </div>
+      {apiState.data && activePage === "birthdays" && <section className="community-section">
+        <div className="section-heading"><div><h3>Anniversaires</h3><p>Gère les dates d'anniversaire et les annonces automatiques.</p></div><button className="members-refresh community-refresh" type="button" onClick={loadCommunity} disabled={communityState.loading} title="Actualiser les données" aria-label="Actualiser les données"><RefreshCw size={14} className={communityState.loading ? "spin" : ""}/></button></div>
         {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
         {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
         {communityState.loading && <div className="advanced-stats-loading">Chargement…</div>}
-        {communityState.tab === "birthdays" && <div className="community-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
+        <div className="community-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
           <form className="server-config-card" onSubmit={saveBirthday}><div className="server-config-card-heading"><span className="server-config-icon">🎂</span><div><h4>{birthdayForm.user_id ? "Modifier un anniversaire" : "Ajouter un anniversaire"}</h4><p>Choisis un membre du serveur et sa date d'anniversaire.</p></div></div>
             <label className="welcome-editor-field"><span>Identifiant Discord du membre</span><select required value={birthdayForm.user_id} onChange={e => setBirthdayForm(c => ({ ...c, user_id: e.target.value }))}><option value="">Sélectionner un membre…</option>{(communityState.members || []).map(member => <option key={member.id} value={member.id}>{member.display_name || member.username}</option>)}</select></label>
             <label className="welcome-editor-field"><span>Date d'anniversaire</span><input required type="date" value={birthdayForm.birth_date ? "2000-" + birthdayForm.birth_date : ""} onChange={e => setBirthdayForm(c => ({ ...c, birth_date: e.target.value ? e.target.value.slice(5) : "" }))}/></label>
@@ -1206,8 +1206,14 @@ export default function App() {
           <div className="server-config-card community-wide"><div className="server-config-card-heading"><span className="server-config-icon">🎈</span><div><h4>Anniversaires enregistrés</h4><p>{communityState.birthdays.length} membre(s).</p></div></div>
             <div className="custom-roles-list">{communityState.birthdays.map(item => <div className="custom-role-row" key={item.user_id}>{item.avatar ? <img className="profile-avatar" src={item.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>{item.username}</strong><small>{item.birth_date} · {item.is_member ? "Membre présent" : "Membre absent"}</small></span><div className="community-row-actions"><button type="button" className="community-edit-action" onClick={() => editBirthday(item)} title="Modifier"><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => deleteBirthday(item.user_id)}><Trash2 size={14}/> Supprimer</button></div></div>)}{!communityState.birthdays.length && <div className="custom-roles-empty">Aucun anniversaire enregistré.</div>}</div>
           </div>
-        </div>}
-        {communityState.tab === "events" && <div className="community-grid">
+        </div>
+      </section>}
+      {apiState.data && activePage === "events" && <section className="community-section">
+        <div className="section-heading"><div><h3>Événements</h3><p>Crée et gère les événements planifiés de ton serveur Discord.</p></div></div>
+        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
+        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
+        
+        <div className="community-grid">
           <form className="server-config-card" onSubmit={createCommunityEvent}><div className="server-config-card-heading"><span className="server-config-icon">📅</span><div><h4>{eventEditingId ? "Modifier l'événement Discord" : "Créer un événement Discord"}</h4><p>Les modifications seront appliquées directement sur Discord.</p></div></div>
             <label className="welcome-editor-field"><span>Nom</span><input required maxLength="100" value={eventForm.name} onChange={e => setEventForm(c => ({ ...c, name: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Description</span><textarea rows="3" maxLength="1000" value={eventForm.description} onChange={e => setEventForm(c => ({ ...c, description: e.target.value }))}/></label>
@@ -1219,24 +1225,47 @@ export default function App() {
           <div className="server-config-card"><div className="server-config-card-heading"><span className="server-config-icon">🗓️</span><div><h4>Événements du serveur</h4><p>Événements planifiés et inscrits.</p></div></div>
             <div className="custom-roles-list">{communityState.events.map(item => <div className="custom-role-row" key={item.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.name}</strong><small>{item.location} · {item.start_time ? new Date(item.start_time).toLocaleString("fr-FR") : "Date inconnue"} · {item.user_count} intéressé(s)</small><small>{item.status}</small></span><div className="community-row-actions"><a href={item.url} target="_blank" rel="noreferrer">Ouvrir</a><button type="button" className="community-edit-action" onClick={() => editCommunityEvent(item)}><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => cancelCommunityEvent(item.id)}>Annuler</button></div></div>)}{!communityState.events.length && <div className="custom-roles-empty">Aucun événement Discord.</div>}</div>
           </div>
-        </div>}
-        {communityState.tab === "leaderboard" && <div className="community-grid">
+        </div>
+      </section>}
+      {apiState.data && activePage === "leaderboard" && <section className="community-section">
+        <div className="section-heading"><div><h3>Classement</h3><p>Consulte les classements des membres selon plusieurs critères.</p></div></div>
+        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
+        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
+        
+        <div className="community-grid">
           <div className="server-config-card community-wide"><div className="server-config-card-heading"><span className="server-config-icon">🏆</span><div><h4>Classement du serveur</h4><p>Choisis le critère de classement des membres présents.</p></div></div>
             <label className="welcome-editor-field"><span>Classer les membres par</span><select value={communityState.leaderboardSort} onChange={e => setCommunityState(c => ({ ...c, leaderboardSort: e.target.value }))}><option value="level">Niveau</option><option value="xp">XP cumulée</option><option value="messages">Messages</option><option value="wins">Victoires</option></select></label>
             <div className="custom-roles-list">{(communityState.leaderboardSort === "level" ? communityState.xpLeaders : communityState.leaderboardSort === "xp" ? communityState.rawXpLeaders : communityState.leaderboardSort === "messages" ? communityState.activityLeaders : communityState.winsLeaders).map((member, index) => <div className="custom-role-row" key={member.id}>{member.avatar ? <img className="profile-avatar" src={member.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>#{index + 1} · {member.display_name || member.username}</strong><small>Niveau {member.level} · {Number(member.xp || 0).toLocaleString("fr-FR")} XP · {Number(member.messages || 0).toLocaleString("fr-FR")} messages · {Number(member.wins || 0)} victoires · Quiz {Number(member.quiz_score || 0)}/{Number(member.quiz_total || 0)}</small></span><strong>{Number(member[communityState.leaderboardSort] || 0).toLocaleString("fr-FR")} {communityState.leaderboardSort === "level" ? "niveau(x)" : communityState.leaderboardSort === "xp" ? "XP" : communityState.leaderboardSort === "messages" ? "messages" : "victoires"}</strong></div>)}{!(communityState.leaderboardSort === "level" ? communityState.xpLeaders : communityState.leaderboardSort === "xp" ? communityState.rawXpLeaders : communityState.leaderboardSort === "messages" ? communityState.activityLeaders : communityState.winsLeaders).length && <div className="custom-roles-empty">Aucune donnée de classement.</div>}</div>
           </div>
-        </div>}
-        {communityState.tab === "custom-commands" && <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Code size={19}/></span><div><h4>Commandes personnalisées</h4><p>Crée des commandes propres à ton serveur, avec une réponse et des options personnalisables.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Nom et déclencheur de la commande</li><li>Réponse personnalisée avec variables et mentions</li><li>Activation, modification et suppression des commandes</li><li>Gestion indépendante pour chaque serveur</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
-        </div>}
-        {communityState.tab === "word-reactions" && <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><MessageSquareText size={19}/></span><div><h4>Réactions de mots</h4><p>Déclenche automatiquement une réaction ou une réponse lorsqu'un membre écrit un mot ou une expression configurée.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Mot ou expression à détecter</li><li>Emoji, réaction ou réponse à envoyer</li><li>Correspondance exacte ou détection dans le message</li><li>Activation par serveur et exclusions de salons</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
-        </div>}
-        {communityState.tab === "starboards" && <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Star size={19}/></span><div><h4>Starboards</h4><p>Met en avant les meilleurs messages du serveur dans un ou plusieurs salons dédiés grâce aux réactions des membres.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Salon de destination du starboard</li><li>Emoji utilisé pour voter et seuil minimum de réactions</li><li>Salons inclus ou exclus</li><li>Gestion des messages mis en avant et mise à jour automatique des votes</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
-        </div>}
+        </div>
       </section>}
-
+      {apiState.data && activePage === "custom-commands" && <section className="community-section">
+        <div className="section-heading"><div><h3>Commandes personnalisées</h3><p>Crée des commandes propres à ton serveur.</p></div></div>
+        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
+        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
+        
+        <div className="community-grid">
+          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Code size={19}/></span><div><h4>Commandes personnalisées</h4><p>Crée des commandes propres à ton serveur, avec une réponse et des options personnalisables.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Nom et déclencheur de la commande</li><li>Réponse personnalisée avec variables et mentions</li><li>Activation, modification et suppression des commandes</li><li>Gestion indépendante pour chaque serveur</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+        </div>
+      </section>}
+      {apiState.data && activePage === "word-reactions" && <section className="community-section">
+        <div className="section-heading"><div><h3>Réactions de mots</h3><p>Configure les réactions et réponses automatiques aux mots détectés.</p></div></div>
+        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
+        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
+        
+        <div className="community-grid">
+          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><MessageSquareText size={19}/></span><div><h4>Réactions de mots</h4><p>Déclenche automatiquement une réaction ou une réponse lorsqu'un membre écrit un mot ou une expression configurée.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Mot ou expression à détecter</li><li>Emoji, réaction ou réponse à envoyer</li><li>Correspondance exacte ou détection dans le message</li><li>Activation par serveur et exclusions de salons</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+        </div>
+      </section>}
+      {apiState.data && activePage === "starboards" && <section className="community-section">
+        <div className="section-heading"><div><h3>Starboards</h3><p>Mets en avant les meilleurs messages de ton serveur grâce aux réactions.</p></div></div>
+        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
+        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
+        
+        <div className="community-grid">
+          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Star size={19}/></span><div><h4>Starboards</h4><p>Met en avant les meilleurs messages du serveur dans un ou plusieurs salons dédiés grâce aux réactions des membres.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Salon de destination du starboard</li><li>Emoji utilisé pour voter et seuil minimum de réactions</li><li>Salons inclus ou exclus</li><li>Gestion des messages mis en avant et mise à jour automatique des votes</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+        </div>
+      </section>}
       {apiState.data && activePage === "members" && <section className="members-section">
         <div className="section-heading">
           <div><h3>Membres du serveur</h3><p>Consulte les profils, les rôles et les dates d'arrivée des membres Discord.</p></div>
