@@ -406,7 +406,7 @@
 .tickets-transcript-main strong{color:#eef0fa;font-size:12px;overflow-wrap:anywhere}
 .tickets-transcript-main span{color:var(--text-muted);font-size:10px}
 .tickets-transcript-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.tickets-transcript-actions button,.tickets-transcript-actions a{border:0;background:none;color:#b9a8ff;font:600 11px inherit;text-decoration:none;cursor:pointer}
+.tickets-transcript-actions button,.tickets-transcript-actions a{border:0;background:none;color:#b9a8ff;font-family:inherit;font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
 .tickets-transcript-actions button:hover,.tickets-transcript-actions a:hover{color:#fff}
 .tickets-transcripts-empty{padding:24px 12px;text-align:center;color:var(--text-muted);font-size:11px;border:1px dashed var(--line);border-radius:10px}
 .tickets-transcript-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:rgba(3,5,12,.82);backdrop-filter:blur(8px)}
