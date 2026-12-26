@@ -1,4 +1,4 @@
-import { proxyExora } from "../../../../_lib/exora.js";
+import { proxyExora, readJsonBody } from "../../../../_lib/exora.js";
 
 export async function onRequestGet({ request, env, params }) {
   const guildId = String(params.guild_id || "");
@@ -24,5 +24,7 @@ export async function onRequestPost({ request, env, params }) {
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
-  return proxyExora({ request, env }, "POST", "/api/v1/guild/" + guildId + "/giveaways");
+  const parsed = await readJsonBody(request);
+  if (parsed.error) return parsed.error;
+  return proxyExora({ request, env }, "POST", "/api/v1/guild/" + guildId + "/giveaways", parsed.body);
 }
