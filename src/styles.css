@@ -245,3 +245,14 @@
 @media(min-width:641px){.server-page .auth-brand.dashboard-brand{display:none}}
 
 .server-page{overflow-x:hidden;overflow-y:auto}
+
+
+/* Moderation action history */
+.moderation-logs-panel{display:grid;gap:15px}
+.moderation-logs-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+.moderation-logs-heading h4{margin:0 0 5px;color:#e8eaf5;font:600 14px 'Space Grotesk'}
+.moderation-logs-heading p{margin:0;color:#858da6;font-size:10px}
+.moderation-logs-table{min-width:850px}
+.moderation-action-label{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid rgba(139,117,245,.25);border-radius:7px;background:rgba(139,117,245,.10);color:#c7baff;font-size:10px;font-weight:600;white-space:nowrap}
+.moderation-reason-cell{max-width:280px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.moderation-date-cell{white-space:nowrap;font-variant-numeric:tabular-nums;color:#c5cbe0!important}
