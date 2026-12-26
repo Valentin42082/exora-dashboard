@@ -967,7 +967,7 @@ export default function App() {
           <div><h3>Rôles personnalisés</h3><p>Consulte les rôles attribuables du serveur et crée-en de nouveaux directement depuis Exora.</p></div>
           <div className="giveaways-heading-actions">
             <span className="updated"><span className="live-dot"/> {levelsState.roles.length} rôles</span>
-            <button className="members-refresh" type="button" onClick={refreshManagedRoles} disabled={roleManagerState.loading}><RefreshCw size={14} className={roleManagerState.loading ? "spin" : ""}/> Actualiser</button>
+            <button className="custom-role-refresh" type="button" onClick={refreshManagedRoles} disabled={roleManagerState.loading}><RefreshCw size={14} className={roleManagerState.loading ? "spin" : ""}/> Actualiser</button>
           </div>
         </div>
         {roleManagerState.error && <div className="auth-error" role="alert">{roleManagerState.error}</div>}
