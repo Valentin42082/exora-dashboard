@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock, Tags, Send, CalendarDays, Cake, Medal } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock, Tags, Send, CalendarDays, Cake, Medal, Pencil } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -31,7 +31,7 @@ export default function App() {
   const [automaticActionsQuery, setAutomaticActionsQuery] = useState("");
   const [automaticActionsFilter, setAutomaticActionsFilter] = useState("all");
   const [advancedStatsState, setAdvancedStatsState] = useState({ loading: false, error: "", days: 30, data: null });
-  const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], events: [], xpLeaders: [], activityLeaders: [] });
+  const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], members: [], events: [], xpLeaders: [], activityLeaders: [] });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
   const [eventEditingId, setEventEditingId] = useState("");
@@ -318,10 +318,11 @@ export default function App() {
         fetch(base + "/events", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/levels?page=1&limit=10&sort=level", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/levels?page=1&limit=10&sort=messages", { credentials: "same-origin", cache: "no-store" }),
+        fetch(base + "/members?page=1&limit=100", { credentials: "same-origin", cache: "no-store" }),
       ]);
       const data = await Promise.all(requests.map(response => response.json().catch(() => ({}))));
       for (let i = 0; i < requests.length; i++) if (!requests[i].ok || !data[i].ok) throw new Error(data[i].error || "Chargement communautaire impossible.");
-      setCommunityState(current => ({ ...current, loading: false, error: "", birthdays: data[0].birthdays || [], birthdayConfig: data[0].config || current.birthdayConfig, channels: data[0].channels || [], events: data[1].events || [], xpLeaders: data[2].members || [], activityLeaders: data[3].members || [] }));
+      setCommunityState(current => ({ ...current, loading: false, error: "", birthdays: data[0].birthdays || [], birthdayConfig: data[0].config || current.birthdayConfig, channels: data[0].channels || [], events: data[1].events || [], xpLeaders: data[2].members || [], activityLeaders: data[3].members || [], members: data[4].members || [] }));
     } catch (error) { setCommunityState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger la communauté." })); }
   }
 
@@ -1188,7 +1189,7 @@ export default function App() {
         {communityState.loading && <div className="advanced-stats-loading">Chargement…</div>}
         {communityState.tab === "birthdays" && <div className="community-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
           <form className="server-config-card" onSubmit={saveBirthday}><div className="server-config-card-heading"><span className="server-config-icon">🎂</span><div><h4>{birthdayForm.user_id ? "Modifier un anniversaire" : "Ajouter un anniversaire"}</h4><p>Choisis un membre du serveur et sa date d'anniversaire.</p></div></div>
-            <label className="welcome-editor-field"><span>Identifiant Discord du membre</span><select required value={birthdayForm.user_id} onChange={e => setBirthdayForm(c => ({ ...c, user_id: e.target.value }))}><option value="">Sélectionner un membre…</option>{(apiState.data.members || []).map(member => <option key={member.id} value={member.id}>{member.display_name || member.username}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>Identifiant Discord du membre</span><select required value={birthdayForm.user_id} onChange={e => setBirthdayForm(c => ({ ...c, user_id: e.target.value }))}><option value="">Sélectionner un membre…</option>{(communityState.members || []).map(member => <option key={member.id} value={member.id}>{member.display_name || member.username}</option>)}</select></label>
             <label className="welcome-editor-field"><span>Date d'anniversaire</span><input required type="date" value={birthdayForm.birth_date ? "2000-" + birthdayForm.birth_date : ""} onChange={e => setBirthdayForm(c => ({ ...c, birth_date: e.target.value ? e.target.value.slice(5) : "" }))}/></label>
             <div className="community-form-actions"><button className="server-config-save" type="submit" disabled={communityState.saving}>{communityState.saving ? "Enregistrement…" : birthdayForm.user_id && communityState.birthdays.some(item => item.user_id === birthdayForm.user_id) ? "Enregistrer les modifications" : "Ajouter l'anniversaire"}</button>{birthdayForm.user_id && <button className="community-cancel-edit" type="button" onClick={() => setBirthdayForm({ user_id: "", birth_date: "" })}>Annuler</button>}</div>
           </form>
