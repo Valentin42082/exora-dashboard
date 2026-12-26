@@ -736,3 +736,81 @@
 .advanced-stats-movement-row .block-dot{background:#65dcae}
 .advanced-stats-no-data,.advanced-stats-loading{padding:25px;text-align:center;color:#8c94ad;font-size:11px}
 @media(max-width:700px){.advanced-stats-heading{align-items:flex-start;flex-direction:column}.advanced-stats-actions{width:100%}.advanced-stats-movement-row{grid-template-columns:1fr 1fr;gap:8px}.advanced-stats-movement-row>strong{grid-column:1/-1}.advanced-stats-bars{gap:3px}}
+
+
+/* Community page: compact controls consistent with the dashboard theme */
+.community-refresh {
+  flex: 0 0 38px;
+  min-width: 38px;
+  padding: 0;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.community-refresh:hover:not(:disabled) {
+  background: #25213a;
+  border-color: #9276ec;
+  color: #d8ccff;
+  transform: translateY(-1px);
+}
+.community-refresh:focus-visible,
+.community-edit-action:focus-visible,
+.community-cancel-edit:focus-visible {
+  outline: 2px solid #a994ff;
+  outline-offset: 2px;
+}
+.community-form-actions,
+.community-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.community-form-actions .server-config-save {
+  flex: 1 1 180px;
+}
+.community-cancel-edit,
+.community-edit-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #171c2b;
+  color: #c8c0e8;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.community-cancel-edit:hover,
+.community-edit-action:hover {
+  border-color: #9276ec;
+  background: #25213a;
+  color: #eee9ff;
+}
+.community-row-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.community-row-actions a {
+  color: #b8a9ee;
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.community-row-actions a:hover { color: #eee9ff; }
+.community-row-actions .danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.community-section .custom-role-row { gap: 12px; }
+@media (max-width: 620px) {
+  .community-row-actions { width: 100%; margin-left: 0; justify-content: flex-start; }
+}
