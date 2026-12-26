@@ -546,3 +546,14 @@
 .custom-role-modal-actions .secondary-button{border:1px solid var(--line);background:#1a2030;color:#d4d7e5}
 .custom-role-modal-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.custom-role-row{align-items:flex-start;flex-wrap:wrap}.custom-role-actions{width:100%;justify-content:flex-end}.custom-role-info{min-width:calc(100% - 25px)}}
+
+
+/* Rôles personnalisés — bouton d'actualisation */
+.custom-roles-section .section-heading{align-items:center;gap:16px}
+.custom-roles-section .giveaways-heading-actions{justify-content:flex-end;flex-shrink:0}
+.custom-role-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:112px;min-height:36px;padding:0 13px;border:1px solid rgba(185,168,255,.22);border-radius:9px;background:rgba(146,118,236,.12);color:#c9b9ff;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.custom-role-refresh:hover:not(:disabled){background:rgba(146,118,236,.22);border-color:rgba(185,168,255,.48);color:#fff;transform:translateY(-1px)}
+.custom-role-refresh:active:not(:disabled){transform:translateY(0)}
+.custom-role-refresh:disabled{opacity:.55;cursor:wait}
+.custom-role-refresh svg{flex-shrink:0}
+@media(max-width:600px){.custom-roles-section .section-heading{align-items:flex-start;flex-direction:column}.custom-roles-section .giveaways-heading-actions{width:100%;justify-content:space-between}.custom-role-refresh{min-width:106px}}
