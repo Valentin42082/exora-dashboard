@@ -84,7 +84,7 @@ export default function App() {
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
-    if (apiState.data && selectedGuild && activePage === "community") loadCommunity();
+    if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard", "custom-commands", "word-reactions", "starboards"].includes(activePage)) loadCommunity();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -1055,19 +1055,20 @@ export default function App() {
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
           <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques avancées</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
-          <div className="nav-group"><div className="nav-label">COMMUNAUTÉ</div>
-            <button type="button" className={activePage === "birthdays" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("birthdays")}><Cake size={17}/> Anniversaires</button>
-            <button type="button" className={activePage === "events" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("events")}><CalendarDays size={17}/> Événements</button>
-            <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("leaderboard")}><Medal size={17}/> Classement</button>
-            <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
-            <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
-            <button type="button" className={activePage === "starboards" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("starboards")}><Star size={17}/> Starboards</button>
-          </div>
+
 
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
           <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
           <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
           <button type="button" className={activePage === "tickets" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("tickets")}><ClipboardList size={17}/> Tickets</button>
+        </div>
+        <div className="nav-group"><div className="nav-label">COMMUNAUTÉ</div>
+          <button type="button" className={activePage === "birthdays" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("birthdays")}><Cake size={17}/> Anniversaires</button>
+          <button type="button" className={activePage === "events" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("events")}><CalendarDays size={17}/> Événements</button>
+          <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("leaderboard")}><Medal size={17}/> Classement</button>
+          <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
+          <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
+          <button type="button" className={activePage === "starboards" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("starboards")}><Star size={17}/> Starboards</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
