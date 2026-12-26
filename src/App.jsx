@@ -43,6 +43,7 @@ export default function App() {
   const [roleManagerName, setRoleManagerName] = useState("");
   const [roleManagerColor, setRoleManagerColor] = useState("#8B75F5");
   const [roleManagerState, setRoleManagerState] = useState({ loading: false, saving: false, error: "", success: "" });
+  const [captchaState, setCaptchaState] = useState({ loading: false, saving: false, error: "", success: "", config: { enabled: true, verification_channel_id: "", role_id: "", timeout_seconds: 120, max_attempts: 3, honeypot_channel_id: "", logs_channel_id: "", public_guild_id: "", owner_user_id: "", auto_verify_public: true }, channels: [], roles: [] });
   const [roleEditor, setRoleEditor] = useState({ role: null, name: "", color: "#8B75F5", saving: false });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
@@ -99,6 +100,10 @@ export default function App() {
     if (apiState.data && selectedGuild && activePage === "giveaways") {
       loadGiveaways();
     }
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "captcha") loadCaptchaConfig();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -526,6 +531,63 @@ export default function App() {
     }
   }
 
+  async function loadCaptchaConfig() {
+    if (!selectedGuild) return;
+    setCaptchaState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/captcha", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement de la configuration CAPTCHA impossible.");
+      setCaptchaState(current => ({ ...current, loading: false, error: "", config: {
+        enabled: data.config?.enabled !== false,
+        verification_channel_id: data.config?.verification_channel_id ? String(data.config.verification_channel_id) : "",
+        role_id: data.config?.role_id ? String(data.config.role_id) : "",
+        timeout_seconds: Number(data.config?.timeout_seconds || 120),
+        max_attempts: Number(data.config?.max_attempts || 3),
+        honeypot_channel_id: data.config?.honeypot_channel_id ? String(data.config.honeypot_channel_id) : "",
+        logs_channel_id: data.config?.logs_channel_id ? String(data.config.logs_channel_id) : "",
+        public_guild_id: data.config?.public_guild_id ? String(data.config.public_guild_id) : "",
+        owner_user_id: data.config?.owner_user_id ? String(data.config.owner_user_id) : "",
+        auto_verify_public: data.config?.auto_verify_public !== false,
+      }, channels: data.channels || [], roles: data.roles || [] }));
+    } catch (error) {
+      setCaptchaState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger le CAPTCHA." }));
+    }
+  }
+
+  function updateCaptchaField(key, value) {
+    setCaptchaState(current => ({ ...current, config: { ...current.config, [key]: value }, success: "" }));
+  }
+
+  async function saveCaptchaConfig(event) {
+    event.preventDefault();
+    if (!selectedGuild || captchaState.saving) return;
+    setCaptchaState(current => ({ ...current, saving: true, error: "", success: "" }));
+    const config = captchaState.config;
+    const payload = {
+      enabled: Boolean(config.enabled),
+      verification_channel_id: config.verification_channel_id || null,
+      role_id: config.role_id || null,
+      timeout_seconds: Number(config.timeout_seconds),
+      max_attempts: Number(config.max_attempts),
+      honeypot_channel_id: config.honeypot_channel_id || null,
+      logs_channel_id: config.logs_channel_id || null,
+      public_guild_id: config.public_guild_id || null,
+      owner_user_id: config.owner_user_id || null,
+      auto_verify_public: Boolean(config.auto_verify_public),
+    };
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/captcha", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la configuration CAPTCHA impossible.");
+      setCaptchaState(current => ({ ...current, saving: false, success: "Configuration CAPTCHA enregistrée pour ce serveur.", error: "" }));
+    } catch (error) {
+      setCaptchaState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer la configuration." }));
+    }
+  }
+
   async function loadGiveaways() {
     if (!selectedGuild) return;
     setGiveawaysState(current => ({ ...current, loading: true, error: "" }));
@@ -771,6 +833,7 @@ export default function App() {
           <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("modules")}><Package size={17}/> Modules</button>
           <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("giveaways")}><Gift size={17}/> Giveaways</button>
           <button type="button" className={activePage === "custom-roles" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("custom-roles"); if (!levelsState.roles.length) refreshManagedRoles(); }}><ShieldCheck size={17}/> Rôles personnalisés</button>
+          <button type="button" className={activePage === "captcha" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("captcha")}><ShieldCheck size={17}/> CAPTCHA & Sécurité</button>
         </div>
       </nav>
       <div className="sidebar-bottom"><div className="profile">
@@ -1190,6 +1253,35 @@ export default function App() {
             />
           </div>
         </div>}
+      </section>}
+      {apiState.data && activePage === "captcha" && <section className="captcha-page">
+        <div className="section-heading">
+          <div><h3>CAPTCHA & Sécurité</h3><p>Configure le système de vérification des nouveaux membres pour <strong>{selectedGuild?.name}</strong>. Chaque serveur possède ses propres réglages.</p></div>
+          <button type="button" className="members-refresh" onClick={loadCaptchaConfig} disabled={captchaState.loading}><RefreshCw size={14} className={captchaState.loading ? "spin" : ""}/> Actualiser</button>
+        </div>
+        {captchaState.error && <div className="auth-error" role="alert">{captchaState.error}</div>}
+        {captchaState.success && <div className="server-config-success"><Check size={15}/>{captchaState.success}</div>}
+        {captchaState.loading && !captchaState.channels.length ? <div className="empty-state">Chargement des paramètres CAPTCHA...</div> : <form className="captcha-config-grid" onSubmit={saveCaptchaConfig}>
+          <div className="server-config-card captcha-main-card">
+            <div className="server-config-card-heading"><span className="server-config-icon">🔐</span><div><h4>Vérification CAPTCHA</h4><p>Le membre doit recopier le code affiché sur l'image.</p></div></div>
+            <label className="captcha-switch-row"><span><strong>Activer le CAPTCHA</strong><small>Demander une vérification à chaque nouvel arrivant.</small></span><input type="checkbox" checked={captchaState.config.enabled} onChange={event => updateCaptchaField("enabled", event.target.checked)}/></label>
+            <label className="welcome-editor-field"><span>Salon de vérification</span><select value={captchaState.config.verification_channel_id} onChange={event => updateCaptchaField("verification_channel_id", event.target.value)}><option value="">Choisir un salon...</option>{captchaState.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>Rôle attribué après réussite</span><select value={captchaState.config.role_id} onChange={event => updateCaptchaField("role_id", event.target.value)}><option value="">Choisir un rôle...</option>{captchaState.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+            <div className="captcha-inline-fields">
+              <label className="welcome-editor-field"><span>Délai (secondes)</span><input type="number" min="30" max="900" value={captchaState.config.timeout_seconds} onChange={event => updateCaptchaField("timeout_seconds", event.target.value)}/></label>
+              <label className="welcome-editor-field"><span>Nombre d'essais</span><input type="number" min="1" max="10" value={captchaState.config.max_attempts} onChange={event => updateCaptchaField("max_attempts", event.target.value)}/></label>
+            </div>
+          </div>
+          <div className="server-config-card">
+            <div className="server-config-card-heading"><span className="server-config-icon">🛡️</span><div><h4>Protection anti-raid</h4><p>Configure les salons de surveillance de ce serveur.</p></div></div>
+            <label className="welcome-editor-field"><span>Salon Honeypot (piège)</span><select value={captchaState.config.honeypot_channel_id} onChange={event => updateCaptchaField("honeypot_channel_id", event.target.value)}><option value="">Désactivé / aucun salon</option>{captchaState.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>Salon des logs</span><select value={captchaState.config.logs_channel_id} onChange={event => updateCaptchaField("logs_channel_id", event.target.value)}><option value="">Aucun salon</option>{captchaState.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>ID du serveur public (exception)</span><input type="text" inputMode="numeric" placeholder="ID Discord du serveur public" value={captchaState.config.public_guild_id} onChange={event => updateCaptchaField("public_guild_id", event.target.value)}/></label>
+            <label className="captcha-switch-row"><span><strong>Vérification automatique des membres du serveur public</strong><small>Attribuer directement le rôle aux membres déjà présents dans le serveur public.</small></span><input type="checkbox" checked={captchaState.config.auto_verify_public} onChange={event => updateCaptchaField("auto_verify_public", event.target.checked)}/></label>
+            <label className="welcome-editor-field"><span>ID Discord du propriétaire pour les alertes (facultatif)</span><input type="text" inputMode="numeric" placeholder="ID utilisateur Discord" value={captchaState.config.owner_user_id} onChange={event => updateCaptchaField("owner_user_id", event.target.value)}/></label>
+          </div>
+          <div className="captcha-save-row"><p>Les paramètres sont enregistrés séparément pour chaque serveur Discord.</p><button type="submit" className="server-config-save" disabled={captchaState.saving || captchaState.loading}>{captchaState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Save size={15}/> Enregistrer les paramètres</>}</button></div>
+        </form>}
       </section>}
       {apiState.data && activePage === "giveaways" && <section className="giveaways-page">
         <div className="section-heading">
