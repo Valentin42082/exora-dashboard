@@ -34,6 +34,7 @@ export default function App() {
   const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], events: [], xpLeaders: [], activityLeaders: [] });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
+  const [eventEditingId, setEventEditingId] = useState("");
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -324,6 +325,11 @@ export default function App() {
     } catch (error) { setCommunityState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger la communauté." })); }
   }
 
+  function editBirthday(item) {
+    setBirthdayForm({ user_id: item.user_id, birth_date: item.birth_date });
+    setCommunityState(current => ({ ...current, success: "Modification de l'anniversaire de " + item.username + ".", error: "" }));
+  }
+
   async function saveBirthday(event) {
     event.preventDefault();
     if (!selectedGuild || communityState.saving) return;
@@ -366,13 +372,32 @@ export default function App() {
     setCommunityState(current => ({ ...current, saving: true, error: "", success: "" }));
     try {
       const payload = { ...eventForm, start_time: new Date(eventForm.start_time).toISOString(), end_time: new Date(eventForm.end_time).toISOString() };
-      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/events", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
+      const eventUrl = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/events" + (eventEditingId ? "/" + encodeURIComponent(eventEditingId) : "");
+      const response = await fetch(eventUrl, { method: eventEditingId ? "PATCH" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Création impossible.");
       setEventForm({ name: "", description: "", location: "", start_time: "", end_time: "" });
+      const wasEditing = Boolean(eventEditingId);
+      setEventEditingId("");
       await loadCommunity();
-      setCommunityState(current => ({ ...current, saving: false, success: "Événement Discord créé.", error: "" }));
+      setCommunityState(current => ({ ...current, saving: false, success: wasEditing ? "Événement Discord modifié." : "Événement Discord créé.", error: "" }));
     } catch (error) { setCommunityState(current => ({ ...current, saving: false, error: error.message || "Création impossible." })); }
+  }
+
+  function editCommunityEvent(item) {
+    const toLocalInput = value => {
+      if (!value) return "";
+      const date = new Date(value);
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    };
+    setEventEditingId(item.id);
+    setEventForm({ name: item.name || "", description: item.description || "", location: item.location || "", start_time: toLocalInput(item.start_time), end_time: toLocalInput(item.end_time) });
+    setCommunityState(current => ({ ...current, success: "Modification de l'événement « " + item.name + " ».", error: "" }));
+  }
+
+  function resetEventEditor() {
+    setEventEditingId("");
+    setEventForm({ name: "", description: "", location: "", start_time: "", end_time: "" });
   }
 
   async function cancelCommunityEvent(eventId) {
@@ -1152,7 +1177,7 @@ export default function App() {
         {!advancedStatsState.data && advancedStatsState.loading && <div className="advanced-stats-loading">Chargement des statistiques…</div>}
       </section>}
       {apiState.data && activePage === "community" && <section className="community-section">
-        <div className="section-heading"><div><h3>Communauté</h3><p>Anniversaires, événements Discord et classements des membres.</p></div><button className="members-refresh" type="button" onClick={loadCommunity} disabled={communityState.loading}><RefreshCw size={14}/> Actualiser</button></div>
+        <div className="section-heading"><div><h3>Communauté</h3><p>Anniversaires, événements Discord et classements des membres.</p></div><button className="members-refresh community-refresh" type="button" onClick={loadCommunity} disabled={communityState.loading} title="Actualiser les données" aria-label="Actualiser les données"><RefreshCw size={14} className={communityState.loading ? "spin" : ""}/></button></div>
         <div className="welcome-editor-tabs community-tabs">
           <button type="button" className={communityState.tab === "birthdays" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "birthdays" }))}><Cake size={15}/> Anniversaires</button>
           <button type="button" className={communityState.tab === "events" ? "active" : ""} onClick={() => setCommunityState(c => ({ ...c, tab: "events" }))}><CalendarDays size={15}/> Événements</button>
@@ -1162,10 +1187,10 @@ export default function App() {
         {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
         {communityState.loading && <div className="advanced-stats-loading">Chargement…</div>}
         {communityState.tab === "birthdays" && <div className="community-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
-          <form className="server-config-card" onSubmit={saveBirthday}><div className="server-config-card-heading"><span className="server-config-icon">🎂</span><div><h4>Ajouter un anniversaire</h4><p>Le membre doit appartenir à ce serveur.</p></div></div>
-            <label className="welcome-editor-field"><span>Identifiant Discord du membre</span><input required inputMode="numeric" placeholder="Identifiant Discord" value={birthdayForm.user_id} onChange={e => setBirthdayForm(c => ({ ...c, user_id: e.target.value }))}/></label>
+          <form className="server-config-card" onSubmit={saveBirthday}><div className="server-config-card-heading"><span className="server-config-icon">🎂</span><div><h4>{birthdayForm.user_id ? "Modifier un anniversaire" : "Ajouter un anniversaire"}</h4><p>Choisis un membre du serveur et sa date d'anniversaire.</p></div></div>
+            <label className="welcome-editor-field"><span>Identifiant Discord du membre</span><select required value={birthdayForm.user_id} onChange={e => setBirthdayForm(c => ({ ...c, user_id: e.target.value }))}><option value="">Sélectionner un membre…</option>{(apiState.data.members || []).map(member => <option key={member.id} value={member.id}>{member.display_name || member.username}</option>)}</select></label>
             <label className="welcome-editor-field"><span>Date d'anniversaire</span><input required type="date" value={birthdayForm.birth_date ? "2000-" + birthdayForm.birth_date : ""} onChange={e => setBirthdayForm(c => ({ ...c, birth_date: e.target.value ? e.target.value.slice(5) : "" }))}/></label>
-            <button className="server-config-save" type="submit" disabled={communityState.saving}>Ajouter l'anniversaire</button>
+            <div className="community-form-actions"><button className="server-config-save" type="submit" disabled={communityState.saving}>{communityState.saving ? "Enregistrement…" : birthdayForm.user_id && communityState.birthdays.some(item => item.user_id === birthdayForm.user_id) ? "Enregistrer les modifications" : "Ajouter l'anniversaire"}</button>{birthdayForm.user_id && <button className="community-cancel-edit" type="button" onClick={() => setBirthdayForm({ user_id: "", birth_date: "" })}>Annuler</button>}</div>
           </form>
           <form className="server-config-card" onSubmit={saveBirthdayConfig}><div className="server-config-card-heading"><span className="server-config-icon">📣</span><div><h4>Annonce automatique</h4><p>Personnalise le salon et le message du jour J.</p></div></div>
             <label className="welcome-editor-field"><span>Salon</span><select value={communityState.birthdayConfig.channel_id || ""} onChange={e => setCommunityState(c => ({ ...c, birthdayConfig: { ...c.birthdayConfig, channel_id: e.target.value } }))}><option value="">Salon système / premier salon disponible</option>{communityState.channels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
@@ -1173,20 +1198,20 @@ export default function App() {
             <small>Variables : {"{user_id}"}, {"{username}"}, {"{guild_name}"}.</small><button className="server-config-save" type="submit" disabled={communityState.saving}>Enregistrer l'annonce</button>
           </form>
           <div className="server-config-card community-wide"><div className="server-config-card-heading"><span className="server-config-icon">🎈</span><div><h4>Anniversaires enregistrés</h4><p>{communityState.birthdays.length} membre(s).</p></div></div>
-            <div className="custom-roles-list">{communityState.birthdays.map(item => <div className="custom-role-row" key={item.user_id}>{item.avatar ? <img className="profile-avatar" src={item.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>{item.username}</strong><small>{item.birth_date} · {item.is_member ? "Membre présent" : "Membre absent"}</small></span><button type="button" className="danger" onClick={() => deleteBirthday(item.user_id)}><Trash2 size={14}/> Supprimer</button></div>)}{!communityState.birthdays.length && <div className="custom-roles-empty">Aucun anniversaire enregistré.</div>}</div>
+            <div className="custom-roles-list">{communityState.birthdays.map(item => <div className="custom-role-row" key={item.user_id}>{item.avatar ? <img className="profile-avatar" src={item.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>{item.username}</strong><small>{item.birth_date} · {item.is_member ? "Membre présent" : "Membre absent"}</small></span><div className="community-row-actions"><button type="button" className="community-edit-action" onClick={() => editBirthday(item)} title="Modifier"><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => deleteBirthday(item.user_id)}><Trash2 size={14}/> Supprimer</button></div></div>)}{!communityState.birthdays.length && <div className="custom-roles-empty">Aucun anniversaire enregistré.</div>}</div>
           </div>
         </div>}
         {communityState.tab === "events" && <div className="community-grid">
-          <form className="server-config-card" onSubmit={createCommunityEvent}><div className="server-config-card-heading"><span className="server-config-icon">📅</span><div><h4>Créer un événement Discord</h4><p>Les membres s'inscrivent avec la fonction native de Discord.</p></div></div>
+          <form className="server-config-card" onSubmit={createCommunityEvent}><div className="server-config-card-heading"><span className="server-config-icon">📅</span><div><h4>{eventEditingId ? "Modifier l'événement Discord" : "Créer un événement Discord"}</h4><p>Les modifications seront appliquées directement sur Discord.</p></div></div>
             <label className="welcome-editor-field"><span>Nom</span><input required maxLength="100" value={eventForm.name} onChange={e => setEventForm(c => ({ ...c, name: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Description</span><textarea rows="3" maxLength="1000" value={eventForm.description} onChange={e => setEventForm(c => ({ ...c, description: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Lieu</span><input required maxLength="100" value={eventForm.location} onChange={e => setEventForm(c => ({ ...c, location: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Début</span><input required type="datetime-local" value={eventForm.start_time} onChange={e => setEventForm(c => ({ ...c, start_time: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Fin</span><input required type="datetime-local" value={eventForm.end_time} onChange={e => setEventForm(c => ({ ...c, end_time: e.target.value }))}/></label>
-            <button className="server-config-save" type="submit" disabled={communityState.saving}>Créer l'événement</button>
+            <div className="community-form-actions"><button className="server-config-save" type="submit" disabled={communityState.saving}>{communityState.saving ? "Enregistrement…" : eventEditingId ? "Enregistrer les modifications" : "Créer l'événement"}</button>{eventEditingId && <button className="community-cancel-edit" type="button" onClick={resetEventEditor}>Annuler</button>}</div>
           </form>
           <div className="server-config-card"><div className="server-config-card-heading"><span className="server-config-icon">🗓️</span><div><h4>Événements du serveur</h4><p>Événements planifiés et inscrits.</p></div></div>
-            <div className="custom-roles-list">{communityState.events.map(item => <div className="custom-role-row" key={item.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.name}</strong><small>{item.location} · {item.start_time ? new Date(item.start_time).toLocaleString("fr-FR") : "Date inconnue"} · {item.user_count} intéressé(s)</small><small>{item.status}</small></span><a href={item.url} target="_blank" rel="noreferrer">Ouvrir</a><button type="button" className="danger" onClick={() => cancelCommunityEvent(item.id)}>Annuler</button></div>)}{!communityState.events.length && <div className="custom-roles-empty">Aucun événement Discord.</div>}</div>
+            <div className="custom-roles-list">{communityState.events.map(item => <div className="custom-role-row" key={item.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.name}</strong><small>{item.location} · {item.start_time ? new Date(item.start_time).toLocaleString("fr-FR") : "Date inconnue"} · {item.user_count} intéressé(s)</small><small>{item.status}</small></span><div className="community-row-actions"><a href={item.url} target="_blank" rel="noreferrer">Ouvrir</a><button type="button" className="community-edit-action" onClick={() => editCommunityEvent(item)}><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => cancelCommunityEvent(item.id)}>Annuler</button></div></div>)}{!communityState.events.length && <div className="custom-roles-empty">Aucun événement Discord.</div>}</div>
           </div>
         </div>}
         {communityState.tab === "leaderboard" && <div className="community-grid">
