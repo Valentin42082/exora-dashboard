@@ -38,6 +38,8 @@ export default function App() {
   const [ticketsState, setTicketsState] = useState({ saving: false, deploying: false, error: "", success: "", panel_channel: "", support_role: "", log_channel: "", title: "🎫 Support — Ouvrir un Ticket", description: "Explique ta demande clairement : l’équipe te répondra dès que possible.", color: "#06b6d4", footer: "Exora • Centre d’Assistance", counter: 0 });
   const [transcriptsState, setTranscriptsState] = useState({ loading: false, error: "", transcripts: [], selected: null });
   const [giveawaysState, setGiveawaysState] = useState({ loading: false, error: "", active: [], history: [], enabled: true, stats: { active_count: 0, ended_count: 0, participants_active: 0 } });
+  const [giveawayEditor, setGiveawayEditor] = useState({ open: false, mode: "create", item: null, saving: false, error: "" });
+  const [giveawayDetail, setGiveawayDetail] = useState(null);
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -437,6 +439,50 @@ export default function App() {
     } catch (error) {
       setGiveawaysState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les giveaways." }));
     }
+  }
+
+
+  function toLocalDateTime(timestamp) {
+    const date = timestamp ? new Date(Number(timestamp) * 1000) : new Date(Date.now() + 86400000);
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+
+  async function submitGiveawayForm(event) {
+    event.preventDefault();
+    if (!selectedGuild || giveawayEditor.saving) return;
+    const values = new FormData(event.currentTarget);
+    const endTime = Math.floor(new Date(String(values.get("end_time") || "")).getTime() / 1000);
+    if (!Number.isFinite(endTime)) { setGiveawayEditor(c => ({ ...c, error: "Choisis une date de fin valide." })); return; }
+    const payload = {
+      name: String(values.get("name") || "").trim(),
+      reward: String(values.get("reward") || "").trim(),
+      description: String(values.get("description") || "").trim(),
+      channel_id: String(values.get("channel_id") || ""),
+      winner_count: Number(values.get("winner_count") || 1), end_time: endTime,
+    };
+    setGiveawayEditor(c => ({ ...c, saving: true, error: "" }));
+    try {
+      const editing = giveawayEditor.mode === "edit" && giveawayEditor.item;
+      const url = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/giveaways" + (editing ? "/" + encodeURIComponent(giveawayEditor.item.id) : "");
+      const response = await fetch(url, { method: editing ? "PATCH" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement du concours impossible.");
+      setGiveawayEditor({ open: false, mode: "create", item: null, saving: false, error: "" });
+      await loadGiveaways();
+    } catch (error) { setGiveawayEditor(c => ({ ...c, saving: false, error: error.message || "Impossible d'enregistrer le concours." })); }
+  }
+
+  async function endGiveaway(item) {
+    if (!selectedGuild || !item || !window.confirm("Terminer maintenant « " + item.name + " » et tirer au sort les gagnants ?")) return;
+    setGiveawayEditor(c => ({ ...c, saving: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/giveaways/" + encodeURIComponent(item.id) + "/end", { method: "POST", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Clôture du concours impossible.");
+      await loadGiveaways();
+    } catch (error) { setGiveawaysState(c => ({ ...c, error: error.message || "Impossible de terminer le concours." })); }
+    finally { setGiveawayEditor(c => ({ ...c, saving: false })); }
   }
 
   async function toggleModule(moduleKey) {
