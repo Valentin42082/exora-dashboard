@@ -307,6 +307,7 @@ export default function App() {
     </aside>}
     <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand"}><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
     <section className={apiState.data ? "server-content dashboard-content" : "server-content"}>
+      {!apiState.data && <>
       <div className="eyebrow">CONNEXION RÉUSSIE</div>
       <h1>Choisis ton <em>serveur.</em></h1>
       <p className="server-intro">Voici les serveurs sur lesquels ton compte possède les permissions Administrateur ou Gérer le serveur.</p>
@@ -320,6 +321,7 @@ export default function App() {
           <span className="guild-check">{selectedGuild?.id === guild.id ? <Check size={16}/> : <ChevronRight size={16}/>}</span>
         </button>;
       })}</div> : <div className="no-guilds"><Server size={25}/><strong>Aucun serveur disponible</strong><p>Ton compte doit être propriétaire du serveur ou posséder la permission « Gérer le serveur » ou « Administrateur ».</p></div>}
+      </>}
       {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
