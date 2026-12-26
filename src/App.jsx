@@ -23,6 +23,8 @@ export default function App() {
   const [membersState, setMembersState] = useState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
   const [levelsState, setLevelsState] = useState({ loading: false, saving: false, error: "", members: [], total: 0, page: 1, pages: 1, query: "", sort: "level", summary: null, config: null, channels: [], roles: [], rewardRoles: [], cacheComplete: true, cachedCount: 0 });
   const [moderationLogsState, setModerationLogsState] = useState({ loading: false, error: "", logs: [], total: 0 });
+  const [moderationInfractionsState, setModerationInfractionsState] = useState({ loading: false, error: "", infractions: [], total: 0, membersAffected: 0 });
+  const [infractionsQuery, setInfractionsQuery] = useState("");
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -47,6 +49,12 @@ export default function App() {
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "moderation-logs") {
       loadModerationLogs();
+    }
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "moderation-infractions") {
+      loadModerationInfractions();
     }
   }, [activePage, selectedGuild?.id, apiState.data]);
 
@@ -132,6 +140,28 @@ export default function App() {
       setModerationLogsState({ loading: false, error: "", logs: data.logs || [], total: Number(data.total || 0) });
     } catch (error) {
       setModerationLogsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les logs." }));
+    }
+  }
+
+  async function loadModerationInfractions() {
+    if (!selectedGuild) return;
+    setModerationInfractionsState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/moderation/infractions", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des infractions impossible (" + response.status + ")");
+      setModerationInfractionsState({
+        loading: false,
+        error: "",
+        infractions: data.infractions || [],
+        total: Number(data.total || 0),
+        membersAffected: Number(data.members_affected || 0),
+      });
+    } catch (error) {
+      setModerationInfractionsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les infractions." }));
     }
   }
 
@@ -280,6 +310,14 @@ export default function App() {
     birthdays: ["Anniversaires", "Annonces automatiques des anniversaires.", "Communauté"],
     temp_voice: ["Salons vocaux temporaires", "Création automatique de salons vocaux.", "Communauté"],
   };
+
+  const filteredInfractions = moderationInfractionsState.infractions.filter(entry => {
+    const query = infractionsQuery.trim().toLocaleLowerCase("fr");
+    if (!query) return true;
+    return [entry.member, entry.member_id, entry.moderator, entry.moderator_id, entry.reason]
+      .some(value => String(value || "").toLocaleLowerCase("fr").includes(query));
+  });
+
 
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
 
@@ -558,7 +596,37 @@ export default function App() {
             </table>
           </div>
         </div>}
-        {moderationTab === "infractions" && <div className="moderation-panel moderation-tab-placeholder"><h4>⚠️ Infractions</h4><p>Retrouve les avertissements et sanctions de chaque membre, avec leur motif et leur date.</p><span>Prochaine étape : centraliser les infractions et leur historique.</span></div>}
+        {moderationTab === "infractions" && <div className="moderation-panel moderation-infractions-panel">
+          <div className="infractions-summary-grid">
+            <article className="infractions-summary-card"><span>AVERTISSEMENTS ENREGISTRÉS</span><strong>{moderationInfractionsState.total.toLocaleString("fr-FR")}</strong><small>Dans ce serveur</small></article>
+            <article className="infractions-summary-card"><span>MEMBRES CONCERNÉS</span><strong>{moderationInfractionsState.membersAffected.toLocaleString("fr-FR")}</strong><small>Avec au moins un avertissement</small></article>
+          </div>
+          <div className="section-heading moderation-logs-heading">
+            <div><h4>⚠️ Historique des avertissements</h4><p>{filteredInfractions.length.toLocaleString("fr-FR")} résultat{filteredInfractions.length > 1 ? "s" : ""} affiché{filteredInfractions.length > 1 ? "s" : ""} · Du plus récent au plus ancien</p></div>
+            <button className="members-refresh" type="button" onClick={loadModerationInfractions} disabled={moderationInfractionsState.loading}><RefreshCw size={14}/></button>
+          </div>
+          <form className="members-search infractions-search" onSubmit={event => event.preventDefault()}>
+            <Search size={16}/>
+            <input aria-label="Rechercher une infraction" placeholder="Rechercher un membre, un modérateur, un motif ou un ID..." value={infractionsQuery} onChange={event => setInfractionsQuery(event.target.value)}/>
+            {infractionsQuery && <button type="button" onClick={() => setInfractionsQuery("")}>Effacer</button>}
+          </form>
+          {moderationInfractionsState.error && <div className="auth-error" role="alert">{moderationInfractionsState.error}</div>}
+          <div className="members-table-wrap">
+            <table className="members-table moderation-infractions-table">
+              <thead><tr><th>Membre</th><th>Motif de l'avertissement</th><th>Modérateur</th><th>Total membre</th><th>Date</th></tr></thead>
+              <tbody>
+                {moderationInfractionsState.loading && !moderationInfractionsState.infractions.length ? <tr><td colSpan="5" className="members-empty">Chargement des infractions...</td></tr>
+                  : filteredInfractions.length ? filteredInfractions.map(entry => <tr key={entry.id}>
+                    <td><strong>{entry.member || "Membre inconnu"}</strong><small className="infraction-member-id">ID : {entry.member_id}</small></td>
+                    <td className="moderation-reason-cell">{entry.reason || "Aucune raison indiquée"}</td>
+                    <td>{entry.moderator || "Inconnu"}</td>
+                    <td><span className="infraction-count">{Number(entry.member_total || 0)}</span></td>
+                    <td className="moderation-date-cell">{entry.date || "Date inconnue"}</td>
+                  </tr>) : <tr><td colSpan="5" className="members-empty"><AlertTriangle size={22}/><strong>{infractionsQuery ? "Aucun résultat" : "Aucun avertissement enregistré"}</strong><span>{infractionsQuery ? "Essaie un autre terme de recherche." : "Les avertissements apparaîtront ici lorsqu'Exora en enregistrera."}</span></td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>}
         {moderationTab === "automatic" && <div className="moderation-panel moderation-tab-placeholder"><h4>🤖 Actions automatiques</h4><p>Consulte les détections et interventions de l'anti-raid, anti-spam, anti-publicité et de la modération IA.</p><span>Prochaine étape : connecter les événements automatiques.</span></div>}
       </section>}
       {apiState.data && activePage === "moderation-config" && <section className="moderation-settings">
