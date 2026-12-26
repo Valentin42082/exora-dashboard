@@ -243,3 +243,5 @@
 @media(max-width:640px){.server-page .auth-brand.dashboard-brand{margin:0 14px;width:auto}}
 
 @media(min-width:641px){.server-page .auth-brand.dashboard-brand{display:none}}
+
+.server-page{overflow-x:hidden;overflow-y:auto}
