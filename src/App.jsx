@@ -1030,7 +1030,7 @@ export default function App() {
           <div className="overview-stats-grid advanced-stats-grid">
             <article className="overview-stat-card"><span className="overview-stat-icon blue">▣</span><span className="overview-stat-label">Messages enregistrés</span><strong>{Number(advancedStatsState.data.totals?.messages || 0).toLocaleString("fr-FR")}</strong><small>Sur les jours effectivement suivis</small></article>
             <article className="overview-stat-card"><span className="overview-stat-icon orange">↗</span><span className="overview-stat-label">Arrivées</span><strong>{Number(advancedStatsState.data.totals?.joins || 0).toLocaleString("fr-FR")}</strong><small>Nouveaux membres détectés</small></article>
-            <article className="overview-stat-card"><span className="overview-stat-icon pink">↘</span><span className="overview-stat-label">Départs</span><strong>{Number(advancedStatsState.data.totals?.leaves || 0).toLocaleString("fr-FR")}</strong><small>Suivi activé après cette mise à jour</small></article>
+            <article className="overview-stat-card"><span className="overview-stat-icon pink">↘</span><span className="overview-stat-label">Départs</span><strong>{Number(advancedStatsState.data.totals?.leaves || 0).toLocaleString("fr-FR")}</strong><small>{advancedStatsState.data.leaves_tracking_since ? "Suivi depuis le " + new Date(advancedStatsState.data.leaves_tracking_since + "T12:00:00Z").toLocaleDateString("fr-FR") : "Historique des départs indisponible"}</small></article>
             <article className="overview-stat-card"><span className="overview-stat-icon green">盾</span><span className="overview-stat-label">Blocages sécurité</span><strong>{Number(advancedStatsState.data.totals?.blocks || 0).toLocaleString("fr-FR")}</strong><small>Événements enregistrés par Exora</small></article>
           </div>
           <div className="overview-chart-panel advanced-stats-chart">
@@ -1055,7 +1055,7 @@ export default function App() {
               {(advancedStatsState.data.series || []).filter(day => day.recorded).slice(-14).map(day => <div className="advanced-stats-movement-row" key={day.date}>
                 <strong>{new Date(day.date + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</strong>
                 <span><i className="join-dot"/> +{Number(day.joins || 0)} arrivées</span>
-                <span><i className="leave-dot"/> −{Number(day.leaves || 0)} départs</span>
+                <span><i className="leave-dot"/> {day.leaves === null ? "— départs non suivis" : "−" + Number(day.leaves || 0) + " départs"}</span>
                 <span><i className="block-dot"/> {Number(day.blocks || 0)} blocages</span>
               </div>)}
               {!advancedStatsState.data.recorded_days && <div className="advanced-stats-no-data">Aucune donnée quotidienne n’a encore été enregistrée pour cette période.</div>}
