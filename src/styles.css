@@ -578,3 +578,19 @@
 .captcha-save-row p{margin:0;color:var(--text-muted,#94a3b8);font-size:11px}
 @media(max-width:850px){.captcha-config-grid{grid-template-columns:1fr}.captcha-save-row{align-items:stretch;flex-direction:column}.captcha-save-row .server-config-save{width:100%}}
 @media(max-width:520px){.captcha-inline-fields{grid-template-columns:1fr}.captcha-config-grid .server-config-card{padding:16px}}
+
+
+/* CAPTCHA — en-tête et actualisation */
+.captcha-page .section-heading{align-items:center;gap:16px;margin-top:27px}
+.captcha-page .section-heading>div:first-child{min-width:0}
+.captcha-server-id{display:inline-block;margin-top:7px;color:#777f99;font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.captcha-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:116px;min-height:38px;padding:0 14px;border:1px solid rgba(185,168,255,.26);border-radius:9px;background:rgba(146,118,236,.13);color:#cbbcff;font-family:inherit;font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;flex:0 0 auto;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.captcha-refresh:hover:not(:disabled){background:rgba(146,118,236,.24);border-color:rgba(185,168,255,.5);color:#fff;transform:translateY(-1px)}
+.captcha-refresh:active:not(:disabled){transform:translateY(0)}
+.captcha-refresh:disabled{opacity:.55;cursor:wait}
+.captcha-refresh svg{flex-shrink:0}
+.captcha-config-grid .welcome-editor-field select{cursor:pointer;appearance:auto}
+.captcha-config-grid .welcome-editor-field input:focus,.captcha-config-grid .welcome-editor-field select:focus{border-color:rgba(146,118,236,.8);box-shadow:0 0 0 3px rgba(146,118,236,.1)}
+.captcha-config-grid .welcome-editor-field input[type="number"]{font-variant-numeric:tabular-nums}
+.captcha-save-row .server-config-save{min-width:220px}
+@media(max-width:600px){.captcha-page .section-heading{align-items:flex-start;flex-direction:column}.captcha-refresh{min-width:116px}}
