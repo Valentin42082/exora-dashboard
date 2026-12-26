@@ -557,3 +557,24 @@
 .custom-role-refresh:disabled{opacity:.55;cursor:wait}
 .custom-role-refresh svg{flex-shrink:0}
 @media(max-width:600px){.custom-roles-section .section-heading{align-items:flex-start;flex-direction:column}.custom-roles-section .giveaways-heading-actions{width:100%;justify-content:space-between}.custom-role-refresh{min-width:106px}}
+
+
+/* CAPTCHA & Sécurité — configuration multi-serveur */
+.captcha-page{display:flex;flex-direction:column;gap:20px}
+.captcha-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.captcha-config-grid .server-config-card{display:flex;flex-direction:column;gap:16px;padding:22px}
+.captcha-main-card{grid-column:span 1}
+.captcha-switch-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 14px;border:1px solid rgba(148,163,184,.14);border-radius:11px;background:rgba(255,255,255,.025)}
+.captcha-switch-row>span{display:flex;flex-direction:column;gap:4px}
+.captcha-switch-row strong{font-size:12px;color:var(--text-primary,#f3f4f6)}
+.captcha-switch-row small{font-size:10px;line-height:1.5;color:var(--text-muted,#94a3b8)}
+.captcha-switch-row input{width:18px;height:18px;accent-color:#9276ec;flex-shrink:0}
+.captcha-config-grid .welcome-editor-field{display:flex;flex-direction:column;gap:7px}
+.captcha-config-grid .welcome-editor-field>span{font-size:11px;font-weight:650;color:var(--text-secondary,#cbd5e1)}
+.captcha-config-grid .welcome-editor-field input,.captcha-config-grid .welcome-editor-field select{width:100%;min-height:40px;padding:0 12px;border:1px solid rgba(148,163,184,.2);border-radius:9px;background:rgba(15,18,30,.7);color:var(--text-primary,#f8fafc);font:inherit;font-size:12px;outline:none}
+.captcha-config-grid .welcome-editor-field select option{background:#171827;color:#fff}
+.captcha-inline-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.captcha-save-row{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 2px}
+.captcha-save-row p{margin:0;color:var(--text-muted,#94a3b8);font-size:11px}
+@media(max-width:850px){.captcha-config-grid{grid-template-columns:1fr}.captcha-save-row{align-items:stretch;flex-direction:column}.captcha-save-row .server-config-save{width:100%}}
+@media(max-width:520px){.captcha-inline-fields{grid-template-columns:1fr}.captcha-config-grid .server-config-card{padding:16px}}
