@@ -16,6 +16,8 @@ export default function App() {
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
   const [savingModule, setSavingModule] = useState("");
+  const [moduleSearch, setModuleSearch] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("all");
   const [savingModeration, setSavingModeration] = useState(false);
   const [moderationMessage, setModerationMessage] = useState("");
   const [moderationTab, setModerationTab] = useState("config");
@@ -336,6 +338,19 @@ export default function App() {
     temp_voice: ["Salons vocaux temporaires", "Création automatique de salons vocaux.", "Communauté"],
   };
 
+  const moduleEntries = Object.entries(apiState.data?.config?.modules || {});
+  const enabledModulesCount = moduleEntries.filter(([, enabled]) => !!enabled).length;
+  const filteredModules = moduleEntries.filter(([key, enabled]) => {
+    const info = moduleLabels[key] || [key.replaceAll("_", " "), "Paramètre de module Exora.", "Autres"];
+    const query = moduleSearch.trim().toLocaleLowerCase("fr");
+    const matchesSearch = !query || [key, ...info].some(value => String(value).toLocaleLowerCase("fr").includes(query));
+    const matchesFilter = moduleFilter === "all" ||
+      (moduleFilter === "enabled" && !!enabled) ||
+      (moduleFilter === "disabled" && !enabled) ||
+      (moduleFilter === info[2]);
+    return matchesSearch && matchesFilter;
+  });
+
   const filteredInfractions = moderationInfractionsState.infractions.filter(entry => {
     const query = infractionsQuery.trim().toLocaleLowerCase("fr");
     if (!query) return true;
@@ -586,12 +601,32 @@ export default function App() {
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
-          <div><h3>Modules du serveur</h3><p>Les changements sont enregistrés directement sur Exora.</p></div>
+          <div><h3>Modules du serveur</h3><p>Active ou désactive les fonctionnalités pour ce serveur. Tes réglages et tes données sont conservés.</p></div>
           <span className="updated"><span className="live-dot"/> Synchronisé avec Orion</span>
         </div>
+        <div className="modules-overview">
+          <div className="modules-overview-main"><span>MODULES ACTIFS</span><strong>{enabledModulesCount}<small> / {moduleEntries.length}</small></strong></div>
+          <div className="modules-overview-progress"><div style={{ width: (moduleEntries.length ? enabledModulesCount / moduleEntries.length * 100 : 0) + "%" }}/></div>
+          <div className="modules-overview-caption">{enabledModulesCount === moduleEntries.length ? "Toutes les fonctionnalités sont activées." : (moduleEntries.length - enabledModulesCount) + " fonctionnalité(s) désactivée(s) sur ce serveur."}</div>
+        </div>
+        <div className="modules-toolbar">
+          <label className="modules-search"><Search size={16}/><input value={moduleSearch} onChange={event => setModuleSearch(event.target.value)} placeholder="Rechercher un module..."/></label>
+          <div className="modules-filters">
+            {[
+              ["all", "Tous"],
+              ["enabled", "Activés"],
+              ["disabled", "Désactivés"],
+              ["Sécurité", "Sécurité"],
+              ["Communauté", "Communauté"],
+              ["Intelligence artificielle", "IA"],
+              ["Notifications", "Notifications"],
+              ["Modération", "Modération"],
+            ].map(([value, label]) => <button key={value} type="button" className={moduleFilter === value ? "active" : ""} onClick={() => setModuleFilter(value)}>{label}</button>)}
+          </div>
+        </div>
         <div className="modules-grid">
-          {Object.entries(apiState.data.config?.modules || {}).map(([key, enabled]) => {
-            const info = moduleLabels[key] || [key.replaceAll("_", " "), "Paramètre de module Exora.", "Module"];
+          {filteredModules.map(([key, enabled]) => {
+            const info = moduleLabels[key] || [key.replaceAll("_", " "), "Paramètre de module Exora.", "Autres"];
             return <article className="module-card" key={key}>
               <div className="module-card-top">
                 <div className="module-icon large purple"><Bot size={19}/></div>
@@ -601,11 +636,12 @@ export default function App() {
               <h3>{info[0]}</h3>
               <p>{info[1]}</p>
               <div className="module-card-bottom">
-                <span className={enabled ? "enabled-label" : "disabled-label"}><i/>{savingModule === key ? "Enregistrement..." : enabled ? "Activé" : "Désactivé"}</span>
+                <span className={savingModule === key ? "module-saving-label" : enabled ? "enabled-label" : "disabled-label"}><i/>{savingModule === key ? "Enregistrement..." : enabled ? "Activé" : "Désactivé"}</span>
                 <span className="updated">Exora</span>
               </div>
             </article>;
           })}
+          {!filteredModules.length && <div className="modules-empty"><Package size={22}/><strong>Aucun module trouvé</strong><span>Essaie une autre recherche ou un autre filtre.</span><button type="button" onClick={() => { setModuleSearch(""); setModuleFilter("all"); }}>Réinitialiser les filtres</button></div>}
         </div>
       </section>}
       {apiState.data && ["moderation-logs", "moderation-infractions", "moderation-automatic"].includes(activePage) && <section className="moderation-settings">
