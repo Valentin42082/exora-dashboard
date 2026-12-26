@@ -256,3 +256,17 @@
 .moderation-action-label{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid rgba(139,117,245,.25);border-radius:7px;background:rgba(139,117,245,.10);color:#c7baff;font-size:10px;font-weight:600;white-space:nowrap}
 .moderation-reason-cell{max-width:280px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
 .moderation-date-cell{white-space:nowrap;font-variant-numeric:tabular-nums;color:#c5cbe0!important}
+
+
+/* Moderation infractions history */
+.moderation-infractions-panel{display:grid;gap:15px}
+.infractions-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.infractions-summary-card{display:flex;flex-direction:column;gap:6px;padding:15px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,#171c2d,#111522)}
+.infractions-summary-card span{color:#858da6;font-size:9px;letter-spacing:.06em;font-weight:650}
+.infractions-summary-card strong{color:#eeeafa;font:600 25px 'Space Grotesk'}
+.infractions-summary-card small{color:#78829d;font-size:9px}
+.infractions-search{margin:0 0 2px}
+.moderation-infractions-table{min-width:900px}
+.infraction-member-id{display:block;margin-top:4px;color:#77829e;font-size:8px}
+.infraction-count{display:inline-flex;min-width:25px;justify-content:center;padding:5px 8px;border:1px solid #e8b65b3b;border-radius:7px;background:#e8b65b12;color:#f0c77e;font-size:10px;font-weight:700}
+@media(max-width:600px){.infractions-summary-grid{grid-template-columns:1fr}.moderation-infractions-panel{gap:12px}}
