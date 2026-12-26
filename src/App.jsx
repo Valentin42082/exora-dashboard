@@ -33,6 +33,7 @@ export default function App() {
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
+  const [serverConfigState, setServerConfigState] = useState({ saving: false, error: "", success: "", config: {} });
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -225,10 +226,49 @@ export default function App() {
       const stats = await statsResponse.json().catch(() => ({}));
       if (!statsResponse.ok || !stats.ok) throw new Error(stats.error || "Chargement des statistiques impossible (" + statsResponse.status + ")");
       setApiState({ loading: false, error: "", data: { ...data, stats } });
+      setServerConfigState({ saving: false, error: "", success: "", config: data.config?.server || {} });
       await loadMembers({ page: 1, query: "", roleId: "" });
       await loadLevels({ page: 1, query: "", sort: "level" });
     } catch (error) {
       setApiState({ loading: false, error: error.message || "Impossible de joindre Exora.", data: null });
+    }
+  }
+
+
+  async function saveServerConfig(event) {
+    event.preventDefault();
+    if (!selectedGuild || serverConfigState.saving) return;
+    const values = new FormData(event.currentTarget);
+    const channelValue = key => String(values.get(key) || "") || null;
+    const payload = {
+      welcome_channel: channelValue("welcome_channel"),
+      log_channel: channelValue("log_channel"),
+      mod_channel: channelValue("mod_channel"),
+      level_channel: channelValue("level_channel"),
+      ticket_channel: channelValue("ticket_channel"),
+      auto_role: channelValue("auto_role"),
+      nsfw_filter: values.has("nsfw_filter"),
+      anti_bot: values.has("anti_bot"),
+      xp_enabled: values.has("xp_enabled"),
+    };
+    setServerConfigState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/server-config", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ server_config: payload }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la configuration impossible.");
+      setServerConfigState({ saving: false, error: "", success: "La configuration du serveur a bien été enregistrée.", config: data.server_config || payload });
+      setApiState(current => ({
+        ...current,
+        data: { ...current.data, config: { ...current.data.config, server: data.server_config || payload } },
+      }));
+    } catch (error) {
+      setServerConfigState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer la configuration." }));
     }
   }
 
@@ -400,6 +440,7 @@ export default function App() {
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
+          <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
@@ -598,6 +639,55 @@ export default function App() {
           </div>
           <div className="members-pagination"><span>Page {levelsState.page} sur {levelsState.pages} · {levelsState.total.toLocaleString("fr-FR")} profils</span><div><button type="button" onClick={() => loadLevels({ page: levelsState.page - 1 })} disabled={levelsState.loading || levelsState.page <= 1}><ChevronLeft size={15}/> Précédent</button><button type="button" onClick={() => loadLevels({ page: levelsState.page + 1 })} disabled={levelsState.loading || levelsState.page >= levelsState.pages}>Suivant <ChevronRight size={15}/></button></div></div>
         </div>
+      </section>}
+
+      {apiState.data && activePage === "server-config" && <section className="server-config-section">
+        <div className="section-heading">
+          <div><h3>Configuration du serveur</h3><p>Configure les salons essentiels et les automatismes généraux d'Exora.</p></div>
+          <span className="updated"><span className="live-dot"/> Paramètres du serveur</span>
+        </div>
+        <form className="server-config-form" onSubmit={saveServerConfig}>
+          <div className="server-config-grid">
+            <article className="server-config-card">
+              <div className="server-config-card-heading"><span className="server-config-icon">👋</span><div><h4>Accueil & communauté</h4><p>Choisis où Exora accueille les nouveaux membres.</p></div></div>
+              <label className="server-config-field"><span>Salon de bienvenue</span>
+                <select name="welcome_channel" defaultValue={serverConfigState.config.welcome_channel ? String(serverConfigState.config.welcome_channel) : ""}>
+                  <option value="">Aucun salon</option>
+                  {(apiState.data.channels || []).filter(channel => ["text", "news"].includes(channel.type)).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                </select>
+              </label>
+              <label className="server-config-field"><span>Rôle automatique à l'arrivée</span>
+                <select name="auto_role" defaultValue={serverConfigState.config.auto_role ? String(serverConfigState.config.auto_role) : ""}>
+                  <option value="">Aucun rôle</option>
+                  {(apiState.data.roles || []).filter(role => !role.managed).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                </select>
+              </label>
+            </article>
+            <article className="server-config-card">
+              <div className="server-config-card-heading"><span className="server-config-icon">🧭</span><div><h4>Salons importants</h4><p>Centralise les destinations utilisées par les fonctionnalités du serveur.</p></div></div>
+              {[
+                ["log_channel", "Salon des logs généraux"],
+                ["mod_channel", "Salon des logs de modération"],
+                ["level_channel", "Salon des annonces de niveau"],
+                ["ticket_channel", "Salon des tickets"],
+              ].map(([key, label]) => <label className="server-config-field" key={key}><span>{label}</span>
+                <select name={key} defaultValue={serverConfigState.config[key] ? String(serverConfigState.config[key]) : ""}>
+                  <option value="">Aucun salon</option>
+                  {(apiState.data.channels || []).filter(channel => ["text", "news"].includes(channel.type)).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                </select>
+              </label>)}
+            </article>
+            <article className="server-config-card">
+              <div className="server-config-card-heading"><span className="server-config-icon">🛡️</span><div><h4>Options générales</h4><p>Active ou désactive les protections et fonctions globales déjà prises en charge par le bot.</p></div></div>
+              <label className="server-config-toggle"><span><strong>Filtre de contenu sensible</strong><small>Active le filtre NSFW configuré dans le bot.</small></span><input type="checkbox" name="nsfw_filter" defaultChecked={serverConfigState.config.nsfw_filter !== false}/></label>
+              <label className="server-config-toggle"><span><strong>Protection contre les bots</strong><small>Applique le réglage anti-bot existant du serveur.</small></span><input type="checkbox" name="anti_bot" defaultChecked={serverConfigState.config.anti_bot !== false}/></label>
+              <label className="server-config-toggle"><span><strong>Système d'expérience</strong><small>Autorise le fonctionnement du système XP global.</small></span><input type="checkbox" name="xp_enabled" defaultChecked={serverConfigState.config.xp_enabled !== false}/></label>
+            </article>
+          </div>
+          {serverConfigState.error && <div className="auth-error" role="alert">{serverConfigState.error}</div>}
+          {serverConfigState.success && <div className="server-config-success"><Check size={15}/>{serverConfigState.success}</div>}
+          <div className="server-config-actions"><span>Les réglages sont enregistrés pour ce serveur uniquement.</span><button type="submit" className="members-refresh server-config-save" disabled={serverConfigState.saving}>{serverConfigState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={14}/> Enregistrer les modifications</>}</button></div>
+        </form>
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
