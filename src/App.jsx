@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock, Tags, Send } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -44,6 +44,8 @@ export default function App() {
   const [roleManagerColor, setRoleManagerColor] = useState("#8B75F5");
   const [roleManagerState, setRoleManagerState] = useState({ loading: false, saving: false, error: "", success: "" });
   const [captchaState, setCaptchaState] = useState({ loading: false, saving: false, error: "", success: "", config: { enabled: true, verification_channel_id: "", role_id: "", timeout_seconds: 120, max_attempts: 3, honeypot_channel_id: "", logs_channel_id: "", public_guild_id: "", owner_user_id: "", auto_verify_public: true }, channels: [], roles: [] });
+  const [reactionRolesState, setReactionRolesState] = useState({ loading: false, saving: false, deploying: "", error: "", success: "", panels: [], channels: [], roles: [] });
+  const [reactionRoleEditor, setReactionRoleEditor] = useState({ open: false, mode: "create", panelId: "", title: "🎭 Choix des rôles", description: "Clique sur les boutons ci-dessous pour recevoir ou retirer les rôles de ton choix.", footer: "", color: "#5865F2", channel_id: "", content: "", mention_everyone: false, roles: [] });
   const [roleEditor, setRoleEditor] = useState({ role: null, name: "", color: "#8B75F5", saving: false });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
@@ -104,6 +106,10 @@ export default function App() {
 
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "captcha") loadCaptchaConfig();
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "reaction-roles") loadReactionRoles();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -588,6 +594,103 @@ export default function App() {
     }
   }
 
+
+  async function loadReactionRoles() {
+    if (!selectedGuild) return;
+    setReactionRolesState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/reaction-roles", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des rôles par boutons impossible.");
+      setReactionRolesState({ loading: false, saving: false, deploying: "", error: "", success: "", panels: data.panels || [], channels: data.channels || [], roles: data.roles || [] });
+    } catch (error) {
+      setReactionRolesState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les rôles par boutons." }));
+    }
+  }
+
+  function openReactionRoleEditor(panel = null) {
+    setReactionRolesState(current => ({ ...current, error: "", success: "" }));
+    setReactionRoleEditor({
+      open: true, mode: panel ? "edit" : "create", panelId: panel?.id || "",
+      title: panel?.title || "🎭 Choix des rôles",
+      description: panel?.description || "Clique sur les boutons ci-dessous pour recevoir ou retirer les rôles de ton choix.",
+      footer: panel?.footer || "", color: panel?.color || "#5865F2",
+      channel_id: String(panel?.channel_id || reactionRolesState.channels[0]?.id || ""),
+      content: panel?.content || "", mention_everyone: Boolean(panel?.mention_everyone),
+      roles: (panel?.roles || []).map(item => ({ role_id: String(item.role_id || ""), label: item.label || "", emoji: item.emoji || "" })),
+    });
+  }
+
+  function updateReactionRoleEditor(key, value) {
+    setReactionRoleEditor(current => ({ ...current, [key]: value }));
+  }
+  function addReactionRoleEntry() {
+    setReactionRoleEditor(current => ({ ...current, roles: [...current.roles, { role_id: "", label: "", emoji: "" }] }));
+  }
+  function updateReactionRoleEntry(index, patch) {
+    setReactionRoleEditor(current => ({ ...current, roles: current.roles.map((item, i) => i === index ? { ...item, ...patch } : item) }));
+  }
+  function removeReactionRoleEntry(index) {
+    setReactionRoleEditor(current => ({ ...current, roles: current.roles.filter((_, i) => i !== index) }));
+  }
+
+  async function saveReactionRolePanel(event) {
+    event.preventDefault();
+    if (!selectedGuild || reactionRolesState.saving) return;
+    if (!reactionRoleEditor.channel_id) {
+      setReactionRolesState(current => ({ ...current, error: "Choisis le salon dans lequel publier le panel." }));
+      return;
+    }
+    const roles = reactionRoleEditor.roles.filter(item => item.role_id).map(item => ({ role_id: String(item.role_id), label: item.label.trim(), emoji: item.emoji.trim() }));
+    const payload = {
+      title: reactionRoleEditor.title.trim(), description: reactionRoleEditor.description,
+      footer: reactionRoleEditor.footer, color: reactionRoleEditor.color,
+      channel_id: reactionRoleEditor.channel_id, content: reactionRoleEditor.content,
+      mention_everyone: reactionRoleEditor.mention_everyone, roles,
+    };
+    setReactionRolesState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const editing = reactionRoleEditor.mode === "edit" && reactionRoleEditor.panelId;
+      const url = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/reaction-roles" + (editing ? "/" + encodeURIComponent(reactionRoleEditor.panelId) : "");
+      const response = await fetch(url, { method: editing ? "PATCH" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement du panel impossible.");
+      setReactionRoleEditor(current => ({ ...current, open: false }));
+      setReactionRolesState(current => ({ ...current, saving: false, success: editing ? "Panel modifié. Publie-le pour appliquer les changements sur Discord." : "Panel créé. Tu peux maintenant le publier sur Discord.", error: "" }));
+      await loadReactionRoles();
+    } catch (error) {
+      setReactionRolesState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer le panel." }));
+    }
+  }
+
+  async function deployReactionRolePanel(panel) {
+    if (!selectedGuild || reactionRolesState.deploying) return;
+    setReactionRolesState(current => ({ ...current, deploying: panel.id, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/reaction-roles/" + encodeURIComponent(panel.id) + "/deploy", { method: "POST", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Publication du panel impossible.");
+      setReactionRolesState(current => ({ ...current, deploying: "", success: "Panel publié sur Discord (" + Number(data.published_messages || 1) + " message(s)).", error: "" }));
+      await loadReactionRoles();
+    } catch (error) {
+      setReactionRolesState(current => ({ ...current, deploying: "", error: error.message || "Impossible de publier le panel." }));
+    }
+  }
+
+  async function deleteReactionRolePanel(panel) {
+    if (!selectedGuild || !panel) return;
+    if (!window.confirm("Supprimer le panel « " + panel.title + " » et ses messages Discord ?")) return;
+    setReactionRolesState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/reaction-roles/" + encodeURIComponent(panel.id), { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Suppression du panel impossible.");
+      setReactionRolesState(current => ({ ...current, saving: false, panels: current.panels.filter(item => item.id !== panel.id), success: "Panel supprimé.", error: "" }));
+    } catch (error) {
+      setReactionRolesState(current => ({ ...current, saving: false, error: error.message || "Impossible de supprimer le panel." }));
+    }
+  }
+
   async function loadGiveaways() {
     if (!selectedGuild) return;
     setGiveawaysState(current => ({ ...current, loading: true, error: "" }));
@@ -834,6 +937,7 @@ export default function App() {
           <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("giveaways")}><Gift size={17}/> Giveaways</button>
           <button type="button" className={activePage === "custom-roles" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("custom-roles"); if (!levelsState.roles.length) refreshManagedRoles(); }}><ShieldCheck size={17}/> Rôles personnalisés</button>
           <button type="button" className={activePage === "captcha" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("captcha")}><ShieldCheck size={17}/> CAPTCHA & Sécurité</button>
+          <button type="button" className={activePage === "reaction-roles" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("reaction-roles")}><Tags size={17}/> Rôles par boutons</button>
         </div>
       </nav>
       <div className="sidebar-bottom"><div className="profile">
@@ -1282,6 +1386,49 @@ export default function App() {
           </div>
           <div className="captcha-save-row"><p>Les paramètres sont enregistrés séparément pour chaque serveur Discord.</p><button type="submit" className="server-config-save" disabled={captchaState.saving || captchaState.loading}>{captchaState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={15}/> Enregistrer les paramètres</>}</button></div>
         </form>}
+      </section>}
+
+      {apiState.data && activePage === "reaction-roles" && <section className="reaction-roles-page">
+        <div className="section-heading">
+          <div><h3>Rôles par boutons</h3><p>Crée des embeds interactifs pour que les membres obtiennent ou retirent eux-mêmes leurs rôles sur <strong>{selectedGuild?.name}</strong>.</p><small className="captcha-server-id">Configuration indépendante · {selectedGuild?.id}</small></div>
+          <div className="reaction-roles-heading-actions">
+            <button type="button" className="reaction-roles-refresh" onClick={loadReactionRoles} disabled={reactionRolesState.loading}><RefreshCw size={14} className={reactionRolesState.loading ? "spin" : ""}/> {reactionRolesState.loading ? "Actualisation..." : "Actualiser"}</button>
+            <button type="button" className="primary-button" onClick={() => openReactionRoleEditor()}><Plus size={15}/> Créer un panel</button>
+          </div>
+        </div>
+        {reactionRolesState.error && <div className="auth-error" role="alert">{reactionRolesState.error}</div>}
+        {reactionRolesState.success && <div className="server-config-success"><Check size={15}/>{reactionRolesState.success}</div>}
+        <div className="reaction-roles-note"><strong>À savoir :</strong> Discord autorise 25 boutons maximum par message. Tu peux ajouter autant de rôles que tu veux : Exora répartira automatiquement les rôles sur plusieurs embeds/messages de 25 boutons.</div>
+        {reactionRoleEditor.open && <form className="reaction-role-editor" onSubmit={saveReactionRolePanel}>
+          <div className="reaction-role-editor-heading"><div><h4>{reactionRoleEditor.mode === "edit" ? "Modifier le panel" : "Nouveau panel de rôles"}</h4><p>Personnalise l'embed puis ajoute autant de rôles que nécessaire.</p></div><button type="button" className="icon-btn" onClick={() => setReactionRoleEditor(current => ({ ...current, open: false }))} title="Fermer">✕</button></div>
+          <div className="reaction-role-fields">
+            <label className="welcome-editor-field"><span>Salon de publication</span><select value={reactionRoleEditor.channel_id} onChange={event => updateReactionRoleEditor("channel_id", event.target.value)}><option value="">Choisir un salon...</option>{reactionRolesState.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>Titre de l'embed</span><input maxLength={256} value={reactionRoleEditor.title} onChange={event => updateReactionRoleEditor("title", event.target.value)} required/></label>
+            <label className="welcome-editor-field reaction-role-description"><span>Description</span><textarea rows={4} maxLength={1000} value={reactionRoleEditor.description} onChange={event => updateReactionRoleEditor("description", event.target.value)} placeholder="Explique aux membres comment choisir leurs rôles..."/></label>
+            <label className="welcome-editor-field"><span>Footer (facultatif)</span><input maxLength={2048} value={reactionRoleEditor.footer} onChange={event => updateReactionRoleEditor("footer", event.target.value)} placeholder="Exora • Choix des rôles"/></label>
+            <label className="welcome-editor-field"><span>Couleur de l'embed</span><div className="reaction-role-color"><input type="color" value={reactionRoleEditor.color} onChange={event => updateReactionRoleEditor("color", event.target.value)}/><code>{reactionRoleEditor.color.toUpperCase()}</code></div></label>
+            <label className="welcome-editor-field"><span>Message au-dessus de l'embed (facultatif)</span><input maxLength={2000} value={reactionRoleEditor.content} onChange={event => updateReactionRoleEditor("content", event.target.value)} placeholder="Ex. Pensez à choisir vos rôles !"/></label>
+            <label className="reaction-role-everyone"><input type="checkbox" checked={reactionRoleEditor.mention_everyone} onChange={event => updateReactionRoleEditor("mention_everyone", event.target.checked)}/><span>Autoriser la mention @everyone dans le message d'accompagnement</span></label>
+          </div>
+          <div className="reaction-role-list-heading"><div><h4>Rôles et boutons</h4><p>{reactionRoleEditor.roles.length} rôle(s) ajouté(s)</p></div><button type="button" className="reaction-role-add" onClick={addReactionRoleEntry}><Plus size={14}/> Ajouter un rôle</button></div>
+          {reactionRoleEditor.roles.length === 0 && <div className="empty-state">Aucun rôle ajouté. Clique sur « Ajouter un rôle » pour commencer.</div>}
+          <div className="reaction-role-entries">{reactionRoleEditor.roles.map((item, index) => <div className="reaction-role-entry" key={index}>
+            <span className="reaction-role-index">{index + 1}</span>
+            <label className="welcome-editor-field"><span>Rôle Discord</span><select value={item.role_id} onChange={event => { const selected = reactionRolesState.roles.find(role => role.id === event.target.value); updateReactionRoleEntry(index, { role_id: event.target.value, label: item.label || selected?.name || "" }); }}><option value="">Choisir un rôle...</option>{reactionRolesState.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+            <label className="welcome-editor-field"><span>Texte du bouton</span><input maxLength={80} value={item.label} onChange={event => updateReactionRoleEntry(index, { label: event.target.value })} placeholder="Nom du bouton"/></label>
+            <label className="welcome-editor-field reaction-role-emoji"><span>Emoji</span><input maxLength={100} value={item.emoji} onChange={event => updateReactionRoleEntry(index, { emoji: event.target.value })} placeholder="🔥"/></label>
+            <button type="button" className="reaction-role-remove" onClick={() => removeReactionRoleEntry(index)} title="Retirer ce rôle"><Trash2 size={15}/></button>
+          </div>)}</div>
+          <div className="reaction-role-editor-footer"><span>Un clic attribue le rôle, un second clic le retire.</span><div><button type="button" className="secondary-button" onClick={() => setReactionRoleEditor(current => ({ ...current, open: false }))}>Annuler</button><button type="submit" className="server-config-save" disabled={reactionRolesState.saving}>{reactionRolesState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={15}/> Enregistrer le panel</>}</button></div></div>
+        </form>}
+        <div className="reaction-role-panels">
+          {reactionRolesState.loading && !reactionRolesState.panels.length ? <div className="empty-state">Chargement des panels...</div> : reactionRolesState.panels.length ? reactionRolesState.panels.map(panel => <article className="reaction-role-panel-card" key={panel.id}>
+            <div className="reaction-role-panel-top"><span className="reaction-role-panel-color" style={{ background: panel.color || "#5865F2" }}/><div><h4>{panel.title}</h4><p>#{reactionRolesState.channels.find(channel => channel.id === String(panel.channel_id))?.name || "Salon non trouvé"} · {Number((panel.roles || []).length)} rôle(s)</p></div><span className={panel.message_ids?.length ? "reaction-role-status published" : "reaction-role-status"}>{panel.message_ids?.length ? "Publié" : "Brouillon"}</span></div>
+            {panel.description && <p className="reaction-role-panel-description">{panel.description}</p>}
+            <div className="reaction-role-panel-buttons">{(panel.roles || []).slice(0, 8).map((role, index) => <span key={index}>{role.emoji ? role.emoji + " " : ""}{role.label || role.name}</span>)}{panel.roles?.length > 8 && <span>+{panel.roles.length - 8} autres</span>}</div>
+            <div className="reaction-role-panel-actions"><button type="button" className="secondary-button" onClick={() => openReactionRoleEditor(panel)}><Settings size={14}/> Modifier</button><button type="button" className="primary-button" onClick={() => deployReactionRolePanel(panel)} disabled={Boolean(reactionRolesState.deploying)}>{reactionRolesState.deploying === panel.id ? <><RefreshCw size={14} className="spin"/> Publication...</> : <><Send size={14}/> {panel.message_ids?.length ? "Mettre à jour Discord" : "Publier sur Discord"}</>}</button><button type="button" className="reaction-role-delete" onClick={() => deleteReactionRolePanel(panel)} disabled={reactionRolesState.saving}><Trash2 size={14}/> Supprimer</button></div>
+          </article>) : <div className="empty-state">Aucun panel de rôles pour ce serveur. Crée ton premier embed pour commencer.</div>}
+        </div>
       </section>}
       {apiState.data && activePage === "giveaways" && <section className="giveaways-page">
         <div className="section-heading">
