@@ -35,6 +35,7 @@ export default function App() {
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
   const [serverConfigState, setServerConfigState] = useState({ saving: false, error: "", success: "", config: {} });
   const [welcomeTab, setWelcomeTab] = useState("welcome");
+  const [ticketsState, setTicketsState] = useState({ saving: false, deploying: false, error: "", success: "", panel_channel: "", support_role: "", log_channel: "", title: "🎫 Support — Ouvrir un Ticket", description: "Explique ta demande clairement : l’équipe te répondra dès que possible.", color: "#06b6d4", footer: "Exora • Centre d’Assistance", counter: 0 });
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
@@ -248,6 +249,20 @@ export default function App() {
         departure_title: data.config?.server?.departure_title || current.departure_title,
         departure_description: data.config?.server?.departure_description || current.departure_description,
       }));
+      const ticketSettings = data.config?.module_settings?.tickets_enabled || {};
+      const ticketDb = data.config?.tickets || {};
+      const ticketEmbed = data.config?.embeds?.ticket || {};
+      setTicketsState({
+        saving: false, deploying: false, error: "", success: "",
+        panel_channel: String(ticketDb.panel_channel ?? ticketSettings.panel_channel ?? ""),
+        support_role: String(ticketDb.support_role ?? ticketSettings.support_role ?? ""),
+        log_channel: String(ticketDb.log_channel ?? ticketSettings.log_channel ?? ""),
+        title: ticketEmbed.title || "🎫 Support — Ouvrir un Ticket",
+        description: ticketEmbed.description || "Explique ta demande clairement : l’équipe te répondra dès que possible.",
+        color: ticketEmbed.color || "#06b6d4",
+        footer: ticketEmbed.footer || "Exora • Centre d’Assistance",
+        counter: Number(ticketDb.counter || 0),
+      });
       await loadMembers({ page: 1, query: "", roleId: "" });
       await loadLevels({ page: 1, query: "", sort: "level" });
     } catch (error) {
@@ -319,6 +334,61 @@ export default function App() {
 
   function updateWelcomeField(key, value) {
     setWelcomeEditorState(current => ({ ...current, [key]: value, success: "", error: "" }));
+  }
+
+  async function saveTicketsConfig(event) {
+    event.preventDefault();
+    if (!selectedGuild || ticketsState.saving) return;
+    const values = new FormData(event.currentTarget);
+    const ticketSettings = {
+      panel_channel: String(values.get("panel_channel") || ""),
+      support_role: String(values.get("support_role") || ""),
+      log_channel: String(values.get("log_channel") || ""),
+    };
+    const ticketEmbed = {
+      title: ticketsState.title,
+      description: ticketsState.description,
+      color: ticketsState.color,
+      footer: ticketsState.footer,
+    };
+    setTicketsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const settingsResponse = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/config", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ module_settings: { tickets_enabled: ticketSettings } }), cache: "no-store",
+      });
+      const settingsData = await settingsResponse.json().catch(() => ({}));
+      if (!settingsResponse.ok || !settingsData.ok) throw new Error(settingsData.error || "Enregistrement des paramètres de tickets impossible.");
+      const embedResponse = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/config", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ embeds: { ticket: ticketEmbed } }), cache: "no-store",
+      });
+      const embedData = await embedResponse.json().catch(() => ({}));
+      if (!embedResponse.ok || !embedData.ok) throw new Error(embedData.error || "Les paramètres sont enregistrés, mais l’embed n’a pas pu être sauvegardé.");
+      setTicketsState(current => ({ ...current, ...ticketSettings, saving: false, error: "", success: "La configuration des tickets a bien été enregistrée." }));
+      setApiState(current => ({ ...current, data: { ...current.data, config: {
+        ...current.data.config,
+        module_settings: settingsData.config || current.data.config.module_settings,
+        embeds: embedData.config || current.data.config.embeds,
+      }}}));
+    } catch (error) {
+      setTicketsState(current => ({ ...current, saving: false, error: error.message || "Impossible d’enregistrer la configuration des tickets." }));
+    }
+  }
+
+  async function deployTicketPanel() {
+    if (!selectedGuild || ticketsState.deploying) return;
+    setTicketsState(current => ({ ...current, deploying: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/tickets/deploy", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Impossible de publier le panneau.");
+      setTicketsState(current => ({ ...current, deploying: false, error: "", success: "Panneau publié dans le salon configuré." }));
+    } catch (error) {
+      setTicketsState(current => ({ ...current, deploying: false, error: error.message || "Impossible de publier le panneau." }));
+    }
   }
 
   async function toggleModule(moduleKey) {
@@ -491,6 +561,7 @@ export default function App() {
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
           <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
           <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
+          <button type="button" className={activePage === "tickets" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("tickets")}><ClipboardList size={17}/> Tickets</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
@@ -779,6 +850,70 @@ export default function App() {
             <p className="welcome-preview-note">L'aperçu est indicatif : Discord applique ses propres dimensions et styles aux embeds.</p>
           </aside>
         </div>
+      </section>}
+      {apiState.data && activePage === "tickets" && <section className="tickets-config-section">
+        <div className="section-heading">
+          <div><h3>Configuration des tickets</h3><p>Configure le panneau de support, l’équipe qui reçoit les demandes et les journaux de fermeture.</p></div>
+          <span className="updated"><span className="live-dot"/> Système de tickets Exora</span>
+        </div>
+        <form className="tickets-config-form" onSubmit={saveTicketsConfig}>
+          <div className="tickets-config-grid">
+            <article className="server-config-card">
+              <div className="server-config-card-heading"><span className="server-config-icon">🎫</span><div><h4>Organisation des tickets</h4><p>Choisis les salons et le rôle qui auront accès aux demandes.</p></div></div>
+              <label className="server-config-field"><span>Salon du panneau</span>
+                <select name="panel_channel" value={ticketsState.panel_channel} onChange={e => setTicketsState(v => ({ ...v, panel_channel: e.target.value }))}>
+                  <option value="">Sélectionner un salon</option>
+                  {(apiState.data.channels || []).filter(channel => ["text", "news"].includes(channel.type)).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                </select>
+              </label>
+              <label className="server-config-field"><span>Rôle du support</span>
+                <select name="support_role" value={ticketsState.support_role} onChange={e => setTicketsState(v => ({ ...v, support_role: e.target.value }))}>
+                  <option value="">Aucun rôle dédié</option>
+                  {(apiState.data.roles || []).filter(role => !role.managed).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                </select>
+              </label>
+              <label className="server-config-field"><span>Salon des logs tickets</span>
+                <select name="log_channel" value={ticketsState.log_channel} onChange={e => setTicketsState(v => ({ ...v, log_channel: e.target.value }))}>
+                  <option value="">Aucun salon de logs</option>
+                  {(apiState.data.channels || []).filter(channel => ["text", "news"].includes(channel.type)).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                </select>
+              </label>
+              <div className="tickets-counter"><span>Tickets créés depuis l’installation</span><strong>{Number(ticketsState.counter || 0).toLocaleString("fr-FR")}</strong><small>Le compteur est conservé automatiquement lors des modifications.</small></div>
+            </article>
+            <article className="server-config-card">
+              <div className="server-config-card-heading"><span className="server-config-icon">🖌️</span><div><h4>Apparence du panneau</h4><p>Personnalise le message affiché avant l’ouverture d’un ticket.</p></div></div>
+              <label className="welcome-editor-field"><span>Titre</span><input maxLength="256" value={ticketsState.title} onChange={e => setTicketsState(v => ({ ...v, title: e.target.value }))}/></label>
+              <label className="welcome-editor-field"><span>Description</span><textarea rows="5" maxLength="4000" value={ticketsState.description} onChange={e => setTicketsState(v => ({ ...v, description: e.target.value }))}/></label>
+              <label className="tickets-color-field"><span>Couleur de l’embed</span><input type="color" value={ticketsState.color} onChange={e => setTicketsState(v => ({ ...v, color: e.target.value }))}/><code>{ticketsState.color}</code></label>
+              <label className="welcome-editor-field"><span>Signature</span><input maxLength="2048" value={ticketsState.footer} onChange={e => setTicketsState(v => ({ ...v, footer: e.target.value }))}/></label>
+            </article>
+          </div>
+          {ticketsState.error && <div className="auth-error" role="alert">{ticketsState.error}</div>}
+          {ticketsState.success && <div className="server-config-success"><Check size={15}/>{ticketsState.success}</div>}
+          <div className="server-config-actions">
+            <span>Les paramètres et le compteur sont propres à ce serveur.</span>
+            <button type="submit" className="server-config-save" disabled={ticketsState.saving}>{ticketsState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={14}/> Enregistrer les tickets</>}</button>
+          </div>
+        </form>
+        <div className="tickets-deploy-panel">
+          <div><strong>Publier le panneau sur Discord</strong><small>Envoie le panneau configuré dans le salon sélectionné. Les membres pourront ensuite ouvrir leur ticket avec le bouton.</small></div>
+          <button type="button" className="server-config-save" disabled={ticketsState.deploying || !ticketsState.panel_channel} onClick={deployTicketPanel}>{ticketsState.deploying ? <><RefreshCw size={14} className="spin"/> Publication...</> : <>Publier / actualiser le panneau <ArrowRight size={15}/></>}</button>
+        </div>
+        <aside className="tickets-preview-wrap">
+          <div className="welcome-preview-heading"><strong>Aperçu du panneau</strong><span>Simulation Discord</span></div>
+          <div className="welcome-discord-preview">
+            <div className="welcome-preview-avatar">E</div><div className="welcome-preview-content">
+              <div className="welcome-preview-author">Exora <span>BOT</span> <small>Maintenant</small></div>
+              <div className="welcome-preview-embed" style={{ borderLeftColor: ticketsState.color }}>
+                <strong>{ticketsState.title || "Titre du panneau"}</strong>
+                <p>{ticketsState.description || "Description du panneau de support."}</p>
+                {ticketsState.footer && <small className="welcome-preview-footer">{ticketsState.footer}</small>}
+              </div>
+              <div className="tickets-preview-button">📩 Ouvrir un ticket</div>
+            </div>
+          </div>
+          <p className="welcome-preview-note">Le bouton d’ouverture lance le formulaire actuel. Les tickets privés, le rôle support, la fermeture et les transcriptions conservent leur fonctionnement.</p>
+        </aside>
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
