@@ -817,3 +817,16 @@
 
 @keyframes community-refresh-spin { to { transform: rotate(360deg); } }
 .community-refresh .spin { animation: community-refresh-spin .8s linear infinite; }
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.community-wide { grid-column: 1 / -1; min-width: 0; }
+.community-section .server-config-card { min-width: 0; }
+@media (max-width: 720px) {
+  .community-grid { grid-template-columns: minmax(0, 1fr); }
+  .community-wide { grid-column: auto; }
+}
