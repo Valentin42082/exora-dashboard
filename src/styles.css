@@ -420,3 +420,35 @@
 .tickets-transcript-modal-header button{width:30px;height:30px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
 .tickets-transcript-modal-card iframe{width:100%;height:100%;flex:1;border:0;background:#fff}
 @media(max-width:700px){.tickets-transcript-row{align-items:flex-start;flex-direction:column}.tickets-transcript-actions{width:100%;justify-content:flex-end}.tickets-transcript-modal{padding:8px}.tickets-transcript-modal-card{width:100%;height:94vh}}
+
+
+/* Gestion des giveaways */
+.giveaways-page{display:grid;gap:16px}
+.giveaways-refresh{width:auto;min-width:112px;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;white-space:nowrap;font-size:11px;font-weight:650;cursor:pointer;flex-shrink:0}
+.giveaways-refresh:disabled{opacity:.55;cursor:wait}
+.giveaways-stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.giveaways-stat-card{display:grid;gap:8px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg-panel)}
+.giveaways-stat-card>span{display:flex;align-items:center;gap:7px;color:var(--text-muted);font-size:10px;font-weight:650}
+.giveaways-stat-card>span svg{color:#b9a8ff}
+.giveaways-stat-card strong{color:#f3f1ff;font:650 26px 'Space Grotesk'}
+.giveaways-stat-card small{color:#7f879f;font-size:9px}
+.giveaways-list-panel{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--bg-panel)}
+.giveaways-panel-heading h4{margin:0 0 5px;color:#f1f2fa;font-size:14px}
+.giveaways-panel-heading p{margin:0;color:var(--text-muted);font-size:10px}
+.giveaways-list{display:grid;gap:9px}
+.giveaway-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+.giveaway-row-main{display:grid;gap:6px;min-width:0}
+.giveaway-title-line{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.giveaway-title-line strong{color:#f0effa;font-size:12px;overflow-wrap:anywhere}
+.giveaway-row-main p{margin:0;color:#c5c9d8;font-size:11px}
+.giveaway-row-main small{display:flex;align-items:center;gap:5px;color:var(--text-muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.giveaway-row>a{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;color:#b9a8ff;font-size:10px;font-weight:650;text-decoration:none}
+.giveaway-row>a:hover{color:#fff}
+.giveaway-status-active,.giveaway-status-ended{padding:4px 7px;border-radius:20px;font-size:9px;font-weight:700}
+.giveaway-status-active{background:rgba(42,190,126,.12);color:#65d7a2}
+.giveaway-status-ended{background:rgba(148,156,176,.12);color:#aab1c7}
+.giveaways-empty{padding:22px 12px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--text-muted);font-size:11px}
+.giveaways-notice{padding:12px 14px;border:1px solid rgba(234,179,8,.2);border-radius:9px;background:rgba(234,179,8,.06);color:#d8c48a;font-size:10px;line-height:1.5}
+.giveaways-next-step{margin:0;color:var(--text-muted);font-size:10px;line-height:1.5}
+@media(max-width:850px){.giveaways-stats-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.giveaways-stats-grid{grid-template-columns:1fr}.giveaway-row{align-items:flex-start;flex-direction:column}.giveaway-row>a{align-self:flex-end}.giveaways-refresh{min-width:0}}
