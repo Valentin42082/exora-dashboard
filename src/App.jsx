@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare } from "lucide-react";
 
 function avatarUrl(user) {
   if (!user?.avatar) return null;
@@ -34,6 +34,16 @@ export default function App() {
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
   const [serverConfigState, setServerConfigState] = useState({ saving: false, error: "", success: "", config: {} });
+  const [welcomeTab, setWelcomeTab] = useState("welcome");
+  const [welcomeEditorState, setWelcomeEditorState] = useState({
+    saving: false, error: "", success: "", welcome_enabled: true,
+    welcome_title: "🏴‍☠️ Bienvenue à bord !",
+    welcome_description: "Salut {member} ! 🎉\\n\\nTu viens de rejoindre **{server}** !\\n\\n🌊 Prépare-toi à discuter, partager et vivre de grandes aventures avec nous !",
+    welcome_footer: "{server} • Bonne aventure, moussaillon !",
+    welcome_image_url: "https://media.discordapp.net/attachments/1563609890667233379/1568585032648491008/Le_bateau_du_1.png?ex=6af05a26&is=6aef08a6&hm=c647a95e9c3b5e83296564b97636b3880c49f7c5eb2e47d73f7b69b97e334da1&=&format=webp&quality=lossless&width=1536&height=864",
+    departure_enabled: true, departure_title: "👋 Membre parti",
+    departure_description: "**{member}** a quitté le serveur.\\nNous étions {member_count} membres."
+  });
 
   async function loadSession() {
     setAuth(current => ({ ...current, loading: true, error: "" }));
@@ -227,6 +237,17 @@ export default function App() {
       if (!statsResponse.ok || !stats.ok) throw new Error(stats.error || "Chargement des statistiques impossible (" + statsResponse.status + ")");
       setApiState({ loading: false, error: "", data: { ...data, stats } });
       setServerConfigState({ saving: false, error: "", success: "", config: data.config?.server || {} });
+      setWelcomeEditorState(current => ({
+        ...current, saving: false, error: "", success: "",
+        welcome_enabled: data.config?.server?.welcome_enabled !== false,
+        welcome_title: data.config?.server?.welcome_title || current.welcome_title,
+        welcome_description: data.config?.server?.welcome_description || current.welcome_description,
+        welcome_footer: data.config?.server?.welcome_footer || current.welcome_footer,
+        welcome_image_url: data.config?.server?.welcome_image_url || current.welcome_image_url,
+        departure_enabled: data.config?.server?.departure_enabled !== false,
+        departure_title: data.config?.server?.departure_title || current.departure_title,
+        departure_description: data.config?.server?.departure_description || current.departure_description,
+      }));
       await loadMembers({ page: 1, query: "", roleId: "" });
       await loadLevels({ page: 1, query: "", sort: "level" });
     } catch (error) {
@@ -270,6 +291,34 @@ export default function App() {
     } catch (error) {
       setServerConfigState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer la configuration." }));
     }
+  }
+
+
+  async function saveWelcomeMessages(event) {
+    event.preventDefault();
+    if (!selectedGuild || welcomeEditorState.saving) return;
+    const fields = welcomeTab === "welcome"
+      ? ["welcome_enabled", "welcome_title", "welcome_description", "welcome_footer", "welcome_image_url"]
+      : ["departure_enabled", "departure_title", "departure_description"];
+    const payload = Object.fromEntries(fields.map(key => [key, welcomeEditorState[key]]));
+    setWelcomeEditorState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/server-config", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ server_config: payload }), cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement des messages impossible.");
+      setWelcomeEditorState(current => ({ ...current, saving: false, error: "", success: "Les messages ont bien été enregistrés." }));
+      setServerConfigState(current => ({ ...current, config: { ...current.config, ...(data.server_config || payload) } }));
+      setApiState(current => ({ ...current, data: { ...current.data, config: { ...current.data.config, server: { ...current.data.config.server, ...(data.server_config || payload) } } } }));
+    } catch (error) {
+      setWelcomeEditorState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer les messages." }));
+    }
+  }
+
+  function updateWelcomeField(key, value) {
+    setWelcomeEditorState(current => ({ ...current, [key]: value, success: "", error: "" }));
   }
 
   async function toggleModule(moduleKey) {
@@ -441,6 +490,7 @@ export default function App() {
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
           <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
           <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
+          <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
@@ -688,6 +738,47 @@ export default function App() {
           {serverConfigState.success && <div className="server-config-success"><Check size={15}/>{serverConfigState.success}</div>}
           <div className="server-config-actions"><span>Les réglages sont enregistrés pour ce serveur uniquement.</span><button type="submit" className="members-refresh server-config-save" disabled={serverConfigState.saving}>{serverConfigState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={14}/> Enregistrer les modifications</>}</button></div>
         </form>
+      </section>}
+
+      {apiState.data && activePage === "welcome-messages" && <section className="welcome-editor-section">
+        <div className="section-heading"><div><h3>Messages de bienvenue & départ</h3><p>Personnalise les messages envoyés automatiquement par Exora sur ce serveur.</p></div><span className="updated"><span className="live-dot"/> Personnalisation des embeds</span></div>
+        <div className="welcome-editor-tabs">
+          <button type="button" className={welcomeTab === "welcome" ? "active" : ""} onClick={() => setWelcomeTab("welcome")}>👋 Message de bienvenue</button>
+          <button type="button" className={welcomeTab === "departure" ? "active" : ""} onClick={() => setWelcomeTab("departure")}>🚪 Message de départ</button>
+        </div>
+        <div className="welcome-editor-layout">
+          <form className="welcome-editor-form" onSubmit={saveWelcomeMessages}>
+            {welcomeTab === "welcome" ? <>
+              <label className="welcome-enabled-toggle"><span><strong>Message de bienvenue activé</strong><small>Exora envoie ce message lorsqu'un membre rejoint le serveur.</small></span><input type="checkbox" checked={welcomeEditorState.welcome_enabled} onChange={e => updateWelcomeField("welcome_enabled", e.target.checked)}/></label>
+              <label className="welcome-editor-field"><span>Titre de l'embed</span><input maxLength="256" value={welcomeEditorState.welcome_title} onChange={e => updateWelcomeField("welcome_title", e.target.value)}/></label>
+              <label className="welcome-editor-field"><span>Message</span><textarea rows="7" maxLength="4096" value={welcomeEditorState.welcome_description} onChange={e => updateWelcomeField("welcome_description", e.target.value)}/><small>Variables : <code>{'{member}'}</code>, <code>{'{server}'}</code>, <code>{'{member_count}'}</code>, <code>{'{member_id}'}</code>. Markdown Discord accepté.</small></label>
+              <label className="welcome-editor-field"><span>Signature</span><input maxLength="2048" value={welcomeEditorState.welcome_footer} onChange={e => updateWelcomeField("welcome_footer", e.target.value)}/></label>
+              <label className="welcome-editor-field"><span>URL de la bannière (facultatif)</span><input type="url" maxLength="500" placeholder="https://..." value={welcomeEditorState.welcome_image_url} onChange={e => updateWelcomeField("welcome_image_url", e.target.value)}/></label>
+            </> : <>
+              <label className="welcome-enabled-toggle"><span><strong>Message de départ activé</strong><small>Le message est envoyé dans le salon des logs généraux configuré.</small></span><input type="checkbox" checked={welcomeEditorState.departure_enabled} onChange={e => updateWelcomeField("departure_enabled", e.target.checked)}/></label>
+              <label className="welcome-editor-field"><span>Titre de l'embed</span><input maxLength="256" value={welcomeEditorState.departure_title} onChange={e => updateWelcomeField("departure_title", e.target.value)}/></label>
+              <label className="welcome-editor-field"><span>Message</span><textarea rows="7" maxLength="4096" value={welcomeEditorState.departure_description} onChange={e => updateWelcomeField("departure_description", e.target.value)}/><small>Variables : <code>{'{member}'}</code>, <code>{'{server}'}</code>, <code>{'{member_count}'}</code>, <code>{'{member_id}'}</code>.</small></label>
+            </>}
+            {welcomeEditorState.error && <div className="auth-error" role="alert">{welcomeEditorState.error}</div>}
+            {welcomeEditorState.success && <div className="server-config-success"><Check size={15}/>{welcomeEditorState.success}</div>}
+            <button type="submit" className="server-config-save" disabled={welcomeEditorState.saving}>{welcomeEditorState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={14}/> Enregistrer ce message</>}</button>
+          </form>
+          <aside className="welcome-preview-wrap">
+            <div className="welcome-preview-heading"><strong>Aperçu du message</strong><span>Simulation Discord</span></div>
+            <div className="welcome-discord-preview">
+              <div className="welcome-preview-avatar">E</div><div className="welcome-preview-content">
+                <div className="welcome-preview-author">Exora <span>BOT</span> <small>Maintenant</small></div>
+                <div className="welcome-preview-embed">
+                  <strong>{welcomeTab === "welcome" ? (welcomeEditorState.welcome_title || "Titre de bienvenue") : (welcomeEditorState.departure_title || "Titre de départ")}</strong>
+                  <p>{(welcomeTab === "welcome" ? welcomeEditorState.welcome_description : welcomeEditorState.departure_description).replaceAll("{member}", "@Nouveau membre").replaceAll("{member_name}", "Nouveau membre").replaceAll("{server}", selectedGuild?.name || "Ton serveur").replaceAll("{member_count}", "42").replaceAll("{member_id}", "123456789012345678")}</p>
+                  {welcomeTab === "welcome" && welcomeEditorState.welcome_image_url && <img className="welcome-preview-banner" src={welcomeEditorState.welcome_image_url} alt="Aperçu de la bannière" onError={e => { e.currentTarget.style.display = "none"; }}/>}
+                  {welcomeTab === "welcome" && <small className="welcome-preview-footer">{welcomeEditorState.welcome_footer.replaceAll("{server}", selectedGuild?.name || "Ton serveur")}</small>}
+                </div>
+              </div>
+            </div>
+            <p className="welcome-preview-note">L'aperçu est indicatif : Discord applique ses propres dimensions et styles aux embeds.</p>
+          </aside>
+        </div>
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
