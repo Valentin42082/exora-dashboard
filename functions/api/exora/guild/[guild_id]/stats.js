@@ -8,5 +8,6 @@ export async function onRequestGet({ request, env, params }) {
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
-  return proxyExora({ request, env }, "GET", `/api/v1/guild/${guildId}/stats`);
+  const query = new URL(request.url).search;
+  return proxyExora({ request, env }, "GET", `/api/v1/guild/${guildId}/stats${query}`);
 }
