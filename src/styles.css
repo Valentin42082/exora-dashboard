@@ -594,3 +594,63 @@
 .captcha-config-grid .welcome-editor-field input[type="number"]{font-variant-numeric:tabular-nums}
 .captcha-save-row .server-config-save{min-width:220px}
 @media(max-width:600px){.captcha-page .section-heading{align-items:flex-start;flex-direction:column}.captcha-refresh{min-width:116px}}
+
+
+/* Exora — configuration des rôles par boutons */
+.reaction-roles-page{display:flex;flex-direction:column;gap:18px}
+.reaction-roles-page .section-heading{align-items:center;gap:16px}
+.reaction-roles-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-shrink:0}
+.reaction-roles-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:112px;min-height:38px;padding:0 13px;border:1px solid rgba(185,168,255,.24);border-radius:9px;background:rgba(146,118,236,.12);color:#cbbcff;font:inherit;font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.reaction-roles-refresh:hover:not(:disabled){background:rgba(146,118,236,.22);border-color:rgba(185,168,255,.48);transform:translateY(-1px)}
+.reaction-roles-refresh:disabled{opacity:.55;cursor:wait}
+.reaction-roles-refresh svg{flex-shrink:0}
+.reaction-roles-note{padding:13px 15px;border:1px solid rgba(146,118,236,.2);border-radius:11px;background:rgba(146,118,236,.07);color:var(--text-secondary,#cbd5e1);font-size:11px;line-height:1.65}
+.reaction-roles-note strong{color:#d9ceff}
+.reaction-role-editor{display:flex;flex-direction:column;gap:18px;padding:22px;border:1px solid rgba(146,118,236,.24);border-radius:15px;background:rgba(21,23,39,.72);box-shadow:0 12px 35px rgba(0,0,0,.12)}
+.reaction-role-editor-heading,.reaction-role-list-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.reaction-role-editor-heading h4,.reaction-role-list-heading h4{margin:0;color:var(--text-primary,#f8fafc);font-size:14px;font-weight:750}
+.reaction-role-editor-heading p,.reaction-role-list-heading p{margin:5px 0 0;color:var(--text-muted,#94a3b8);font-size:11px}
+.reaction-role-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.reaction-role-fields .welcome-editor-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.reaction-role-fields .welcome-editor-field>span,.reaction-role-entry .welcome-editor-field>span{font-size:11px;font-weight:650;color:var(--text-secondary,#cbd5e1)}
+.reaction-role-fields .welcome-editor-field input,.reaction-role-fields .welcome-editor-field select,.reaction-role-fields .welcome-editor-field textarea,.reaction-role-entry .welcome-editor-field input,.reaction-role-entry .welcome-editor-field select{width:100%;min-height:39px;padding:9px 11px;border:1px solid rgba(148,163,184,.2);border-radius:9px;background:rgba(15,18,30,.76);color:var(--text-primary,#f8fafc);font:inherit;font-size:12px;outline:none}
+.reaction-role-fields .welcome-editor-field textarea{resize:vertical;min-height:94px;line-height:1.55}
+.reaction-role-fields .welcome-editor-field input:focus,.reaction-role-fields .welcome-editor-field select:focus,.reaction-role-fields .welcome-editor-field textarea:focus,.reaction-role-entry .welcome-editor-field input:focus,.reaction-role-entry .welcome-editor-field select:focus{border-color:rgba(146,118,236,.75);box-shadow:0 0 0 3px rgba(146,118,236,.1)}
+.reaction-role-fields .welcome-editor-field select option,.reaction-role-entry .welcome-editor-field select option{background:#171827;color:#fff}
+.reaction-role-description{grid-column:1/-1}
+.reaction-role-color{display:flex;align-items:center;gap:10px;min-height:39px}
+.reaction-role-color input{width:48px!important;height:36px;min-height:36px!important;padding:3px!important;cursor:pointer}
+.reaction-role-color code{color:var(--text-secondary,#cbd5e1);font-size:11px}
+.reaction-role-everyone{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:var(--text-secondary,#cbd5e1);font-size:11px}
+.reaction-role-everyone input{width:16px;height:16px;accent-color:#9276ec}
+.reaction-role-add{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid rgba(146,118,236,.3);border-radius:8px;background:rgba(146,118,236,.12);color:#d1c5ff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.reaction-role-add:hover{background:rgba(146,118,236,.22)}
+.reaction-role-entries{display:flex;flex-direction:column;gap:9px}
+.reaction-role-entry{display:grid;grid-template-columns:27px minmax(170px,1.1fr) minmax(150px,1fr) minmax(85px,.45fr) 34px;align-items:end;gap:10px;padding:12px;border:1px solid rgba(148,163,184,.13);border-radius:11px;background:rgba(255,255,255,.025)}
+.reaction-role-index{display:flex;align-items:center;justify-content:center;width:25px;height:25px;margin-bottom:7px;border-radius:7px;background:rgba(146,118,236,.14);color:#cbbcff;font-size:10px;font-weight:750}
+.reaction-role-entry .welcome-editor-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.reaction-role-entry .welcome-editor-field input,.reaction-role-entry .welcome-editor-field select{min-height:36px;padding:7px 9px;font-size:11px}
+.reaction-role-remove{display:flex;align-items:center;justify-content:center;width:34px;height:36px;margin-bottom:0;border:1px solid rgba(248,113,113,.2);border-radius:8px;background:rgba(248,113,113,.07);color:#fca5a5;cursor:pointer}
+.reaction-role-remove:hover{background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.4)}
+.reaction-role-editor-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:14px;border-top:1px solid rgba(148,163,184,.13)}
+.reaction-role-editor-footer>span{color:var(--text-muted,#94a3b8);font-size:11px}
+.reaction-role-editor-footer>div{display:flex;align-items:center;gap:9px}
+.reaction-role-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.reaction-role-panel-card{display:flex;flex-direction:column;gap:13px;min-width:0;padding:18px;border:1px solid rgba(148,163,184,.15);border-radius:13px;background:rgba(255,255,255,.025)}
+.reaction-role-panel-top{display:flex;align-items:center;gap:11px;min-width:0}
+.reaction-role-panel-color{width:10px;height:40px;flex-shrink:0;border-radius:6px}
+.reaction-role-panel-top>div{flex:1;min-width:0}
+.reaction-role-panel-top h4{margin:0;overflow:hidden;color:var(--text-primary,#f8fafc);font-size:13px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.reaction-role-panel-top p{margin:5px 0 0;color:var(--text-muted,#94a3b8);font-size:10px}
+.reaction-role-status{padding:5px 8px;border:1px solid rgba(148,163,184,.18);border-radius:20px;color:var(--text-muted,#94a3b8);font-size:9px;font-weight:700;white-space:nowrap}
+.reaction-role-status.published{border-color:rgba(52,211,153,.2);background:rgba(52,211,153,.08);color:#6ee7b7}
+.reaction-role-panel-description{margin:0;color:var(--text-secondary,#cbd5e1);font-size:11px;line-height:1.55}
+.reaction-role-panel-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.reaction-role-panel-buttons span{padding:5px 8px;border:1px solid rgba(148,163,184,.14);border-radius:7px;background:rgba(255,255,255,.035);color:var(--text-secondary,#cbd5e1);font-size:10px}
+.reaction-role-panel-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.reaction-role-panel-actions .primary-button,.reaction-role-panel-actions .secondary-button,.reaction-role-delete{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;padding:0 10px;font-size:10px}
+.reaction-role-delete{border:1px solid rgba(248,113,113,.2);border-radius:8px;background:rgba(248,113,113,.07);color:#fca5a5;cursor:pointer}
+.reaction-role-delete:hover:not(:disabled){background:rgba(248,113,113,.15)}
+.reaction-role-delete:disabled{opacity:.5;cursor:wait}
+@media(max-width:900px){.reaction-role-panels{grid-template-columns:1fr}.reaction-role-entry{grid-template-columns:27px minmax(140px,1fr) minmax(130px,1fr) minmax(75px,.5fr) 34px}}
+@media(max-width:650px){.reaction-roles-page .section-heading{align-items:flex-start;flex-direction:column}.reaction-roles-heading-actions{width:100%;justify-content:space-between}.reaction-role-fields{grid-template-columns:1fr}.reaction-role-description,.reaction-role-everyone{grid-column:auto}.reaction-role-entry{grid-template-columns:27px minmax(0,1fr) minmax(0,1fr) 34px}.reaction-role-emoji{grid-column:2/4}.reaction-role-remove{grid-column:4;grid-row:1/3;align-self:center}.reaction-role-editor-footer{align-items:stretch;flex-direction:column}.reaction-role-editor-footer>div{justify-content:flex-end}.reaction-role-editor{padding:16px}}
