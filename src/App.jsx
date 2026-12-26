@@ -322,7 +322,7 @@ export default function App() {
         </button>;
       })}</div> : <div className="no-guilds"><Server size={25}/><strong>Aucun serveur disponible</strong><p>Ton compte doit être propriétaire du serveur ou posséder la permission « Gérer le serveur » ou « Administrateur ».</p></div>}
       </>}
-      {selectedGuild && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
+      {selectedGuild && !apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>{selectedGuild.name}</strong> sélectionné. Clique sur Continuer pour charger sa configuration depuis le bot Exora.</span></div>}
       {apiState.error && <div className="auth-error" role="alert">Connexion à Exora impossible : {apiState.error}</div>}
       {apiState.data && <div className="selected-notice"><Check size={17}/><span><strong>Serveur connecté à Exora.</strong> {apiState.data.guild?.member_count ?? "?"} membres · {Object.keys(apiState.data.config?.modules || {}).length} modules configurables chargés.</span></div>}
       {apiState.data && activePage === "overview" && <section className="overview-section">
