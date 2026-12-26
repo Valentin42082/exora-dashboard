@@ -31,7 +31,7 @@ export default function App() {
   const [automaticActionsQuery, setAutomaticActionsQuery] = useState("");
   const [automaticActionsFilter, setAutomaticActionsFilter] = useState("all");
   const [advancedStatsState, setAdvancedStatsState] = useState({ loading: false, error: "", days: 30, data: null });
-  const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], members: [], events: [], xpLeaders: [], activityLeaders: [] });
+  const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", leaderboardSort: "level", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], members: [], events: [], xpLeaders: [], activityLeaders: [] });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
   const [eventEditingId, setEventEditingId] = useState("");
@@ -317,12 +317,14 @@ export default function App() {
         fetch(base + "/birthdays", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/events", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/levels?page=1&limit=10&sort=level", { credentials: "same-origin", cache: "no-store" }),
+        fetch(base + "/levels?page=1&limit=10&sort=xp", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/levels?page=1&limit=10&sort=messages", { credentials: "same-origin", cache: "no-store" }),
+        fetch(base + "/levels?page=1&limit=10&sort=wins", { credentials: "same-origin", cache: "no-store" }),
         fetch(base + "/members?page=1&limit=100", { credentials: "same-origin", cache: "no-store" }),
       ]);
       const data = await Promise.all(requests.map(response => response.json().catch(() => ({}))));
       for (let i = 0; i < requests.length; i++) if (!requests[i].ok || !data[i].ok) throw new Error(data[i].error || "Chargement communautaire impossible.");
-      setCommunityState(current => ({ ...current, loading: false, error: "", birthdays: data[0].birthdays || [], birthdayConfig: data[0].config || current.birthdayConfig, channels: data[0].channels || [], events: data[1].events || [], xpLeaders: data[2].members || [], activityLeaders: data[3].members || [], members: data[4].members || [] }));
+      setCommunityState(current => ({ ...current, loading: false, error: "", birthdays: data[0].birthdays || [], birthdayConfig: data[0].config || current.birthdayConfig, channels: data[0].channels || [], events: data[1].events || [], xpLeaders: data[2].members || [], rawXpLeaders: data[3].members || [], activityLeaders: data[4].members || [], winsLeaders: data[5].members || [], members: data[6].members || [] }));
     } catch (error) { setCommunityState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger la communauté." })); }
   }
 
@@ -1216,7 +1218,10 @@ export default function App() {
           </div>
         </div>}
         {communityState.tab === "leaderboard" && <div className="community-grid">
-          {[{ title: "Top XP", data: communityState.xpLeaders, key: "level", suffix: "niveau(x)" }, { title: "Top activité", data: communityState.activityLeaders, key: "messages", suffix: "messages" }].map(board => <div className="server-config-card" key={board.title}><div className="server-config-card-heading"><span className="server-config-icon">🏆</span><div><h4>{board.title}</h4><p>Classement des membres présents.</p></div></div><div className="custom-roles-list">{board.data.map((member, index) => <div className="custom-role-row" key={member.id}>{member.avatar ? <img className="profile-avatar" src={member.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>#{index + 1} · {member.display_name || member.username}</strong><small>Niveau {member.level} · {Number(member.xp || 0).toLocaleString("fr-FR")} XP · {Number(member.messages || 0).toLocaleString("fr-FR")} messages · {Number(member.wins || 0)} victoires · Quiz {Number(member.quiz_score || 0)}/{Number(member.quiz_total || 0)}</small></span><strong>{Number(member[board.key] || 0).toLocaleString("fr-FR")} {board.suffix}</strong></div>)}{!board.data.length && <div className="custom-roles-empty">Aucune donnée de classement.</div>}</div></div>)}
+          <div className="server-config-card community-wide"><div className="server-config-card-heading"><span className="server-config-icon">🏆</span><div><h4>Classement du serveur</h4><p>Choisis le critère de classement des membres présents.</p></div></div>
+            <label className="welcome-editor-field"><span>Classer les membres par</span><select value={communityState.leaderboardSort} onChange={e => setCommunityState(c => ({ ...c, leaderboardSort: e.target.value }))}><option value="level">Niveau</option><option value="xp">XP cumulée</option><option value="messages">Messages</option><option value="wins">Victoires</option></select></label>
+            <div className="custom-roles-list">{(communityState.leaderboardSort === "level" ? communityState.xpLeaders : communityState.leaderboardSort === "xp" ? communityState.rawXpLeaders : communityState.leaderboardSort === "messages" ? communityState.activityLeaders : communityState.winsLeaders).map((member, index) => <div className="custom-role-row" key={member.id}>{member.avatar ? <img className="profile-avatar" src={member.avatar} alt=""/> : <span className="custom-role-dot"/>}<span className="custom-role-info"><strong>#{index + 1} · {member.display_name || member.username}</strong><small>Niveau {member.level} · {Number(member.xp || 0).toLocaleString("fr-FR")} XP · {Number(member.messages || 0).toLocaleString("fr-FR")} messages · {Number(member.wins || 0)} victoires · Quiz {Number(member.quiz_score || 0)}/{Number(member.quiz_total || 0)}</small></span><strong>{Number(member[communityState.leaderboardSort] || 0).toLocaleString("fr-FR")} {communityState.leaderboardSort === "level" ? "niveau(x)" : communityState.leaderboardSort === "xp" ? "XP" : communityState.leaderboardSort === "messages" ? "messages" : "victoires"}</strong></div>)}{!(communityState.leaderboardSort === "level" ? communityState.xpLeaders : communityState.leaderboardSort === "xp" ? communityState.rawXpLeaders : communityState.leaderboardSort === "messages" ? communityState.activityLeaders : communityState.winsLeaders).length && <div className="custom-roles-empty">Aucune donnée de classement.</div>}</div>
+          </div>
         </div>}
       </section>}
 
