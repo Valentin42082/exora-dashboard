@@ -38,11 +38,11 @@ export default function App() {
   const [welcomeEditorState, setWelcomeEditorState] = useState({
     saving: false, error: "", success: "", welcome_enabled: true,
     welcome_title: "🏴‍☠️ Bienvenue à bord !",
-    welcome_description: "Salut {member} ! 🎉\\n\\nTu viens de rejoindre **{server}** !\\n\\n🌊 Prépare-toi à discuter, partager et vivre de grandes aventures avec nous !",
+    welcome_description: "Salut {member} ! 🎉\n\nTu viens de rejoindre **{server}** !\n\n🌊 Prépare-toi à discuter, partager et vivre de grandes aventures avec nous !",
     welcome_footer: "{server} • Bonne aventure, moussaillon !",
     welcome_image_url: "https://media.discordapp.net/attachments/1563609890667233379/1568585032648491008/Le_bateau_du_1.png?ex=6af05a26&is=6aef08a6&hm=c647a95e9c3b5e83296564b97636b3880c49f7c5eb2e47d73f7b69b97e334da1&=&format=webp&quality=lossless&width=1536&height=864",
     departure_enabled: true, departure_title: "👋 Membre parti",
-    departure_description: "**{member}** a quitté le serveur.\\nNous étions {member_count} membres."
+    departure_description: "**{member}** a quitté le serveur.\nNous étions {member_count} membres."
   });
 
   async function loadSession() {
@@ -243,7 +243,7 @@ export default function App() {
         welcome_title: data.config?.server?.welcome_title || current.welcome_title,
         welcome_description: data.config?.server?.welcome_description || current.welcome_description,
         welcome_footer: data.config?.server?.welcome_footer || current.welcome_footer,
-        welcome_image_url: data.config?.server?.welcome_image_url || current.welcome_image_url,
+        welcome_image_url: data.config?.server?.welcome_image_url ?? current.welcome_image_url,
         departure_enabled: data.config?.server?.departure_enabled !== false,
         departure_title: data.config?.server?.departure_title || current.departure_title,
         departure_description: data.config?.server?.departure_description || current.departure_description,
