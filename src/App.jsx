@@ -25,6 +25,9 @@ export default function App() {
   const [moderationLogsState, setModerationLogsState] = useState({ loading: false, error: "", logs: [], total: 0 });
   const [moderationInfractionsState, setModerationInfractionsState] = useState({ loading: false, error: "", infractions: [], total: 0, membersAffected: 0 });
   const [infractionsQuery, setInfractionsQuery] = useState("");
+  const [automaticActionsState, setAutomaticActionsState] = useState({ loading: false, error: "", events: [], total: 0 });
+  const [automaticActionsQuery, setAutomaticActionsQuery] = useState("");
+  const [automaticActionsFilter, setAutomaticActionsFilter] = useState("all");
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -55,6 +58,12 @@ export default function App() {
   useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "moderation-infractions") {
       loadModerationInfractions();
+    }
+  }, [activePage, selectedGuild?.id, apiState.data]);
+
+  useEffect(() => {
+    if (apiState.data && selectedGuild && activePage === "moderation-automatic") {
+      loadAutomaticActions();
     }
   }, [activePage, selectedGuild?.id, apiState.data]);
 
@@ -162,6 +171,22 @@ export default function App() {
       });
     } catch (error) {
       setModerationInfractionsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les infractions." }));
+    }
+  }
+
+  async function loadAutomaticActions() {
+    if (!selectedGuild) return;
+    setAutomaticActionsState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/moderation/automatic-actions", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des actions automatiques impossible (" + response.status + ")");
+      setAutomaticActionsState({ loading: false, error: "", events: data.events || [], total: Number(data.total || 0) });
+    } catch (error) {
+      setAutomaticActionsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les actions automatiques." }));
     }
   }
 
@@ -317,6 +342,17 @@ export default function App() {
     return [entry.member, entry.member_id, entry.moderator, entry.moderator_id, entry.reason]
       .some(value => String(value || "").toLocaleLowerCase("fr").includes(query));
   });
+
+  const filteredAutomaticActions = automaticActionsState.events.filter(entry => {
+    const query = automaticActionsQuery.trim().toLocaleLowerCase("fr");
+    const matchesQuery = !query || [entry.system, entry.member, entry.member_id, entry.reason, entry.action, entry.channel, entry.details]
+      .some(value => String(value || "").toLocaleLowerCase("fr").includes(query));
+    return matchesQuery && (automaticActionsFilter === "all" || entry.system === automaticActionsFilter);
+  });
+  const automaticActionsCounts = automaticActionsState.events.reduce((counts, entry) => {
+    counts[entry.system] = (counts[entry.system] || 0) + 1;
+    return counts;
+  }, {});
 
 
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
@@ -627,7 +663,43 @@ export default function App() {
             </table>
           </div>
         </div>}
-        {moderationTab === "automatic" && <div className="moderation-panel moderation-tab-placeholder"><h4>🤖 Actions automatiques</h4><p>Consulte les détections et interventions de l'anti-raid, anti-spam, anti-publicité et de la modération IA.</p><span>Prochaine étape : connecter les événements automatiques.</span></div>}
+        {moderationTab === "automatic" && <div className="moderation-panel moderation-automatic-panel">
+          <div className="infractions-summary-grid automatic-summary-grid">
+            <article className="infractions-summary-card"><span>ÉVÉNEMENTS ENREGISTRÉS</span><strong>{automaticActionsState.total.toLocaleString("fr-FR")}</strong><small>Les 500 plus récents</small></article>
+            <article className="infractions-summary-card"><span>ANTI-RAID</span><strong>{(automaticActionsCounts["Anti-Raid"] || 0).toLocaleString("fr-FR")}</strong><small>Alertes de vagues d'arrivées</small></article>
+            <article className="infractions-summary-card"><span>ANTI-SPAM</span><strong>{(automaticActionsCounts["Anti-Spam"] || 0).toLocaleString("fr-FR")}</strong><small>Détections de messages répétitifs</small></article>
+            <article className="infractions-summary-card"><span>ANTI-PUB</span><strong>{(automaticActionsCounts["Anti-Pub"] || 0).toLocaleString("fr-FR")}</strong><small>Invitations bloquées</small></article>
+          </div>
+          <div className="section-heading moderation-logs-heading">
+            <div><h4>🤖 Journal des protections automatiques</h4><p>{filteredAutomaticActions.length.toLocaleString("fr-FR")} événement{filteredAutomaticActions.length > 1 ? "s" : ""} affiché{filteredAutomaticActions.length > 1 ? "s" : ""} · Du plus récent au plus ancien</p></div>
+            <button className="members-refresh" type="button" onClick={loadAutomaticActions} disabled={automaticActionsState.loading}><RefreshCw size={14}/></button>
+          </div>
+          <div className="automatic-actions-toolbar">
+            <form className="members-search infractions-search" onSubmit={event => event.preventDefault()}>
+              <Search size={16}/>
+              <input aria-label="Rechercher une action automatique" placeholder="Rechercher un membre, un motif, un salon..." value={automaticActionsQuery} onChange={event => setAutomaticActionsQuery(event.target.value)}/>
+              {automaticActionsQuery && <button type="button" onClick={() => setAutomaticActionsQuery("")}>Effacer</button>}
+            </form>
+            <label className="automatic-actions-filter"><span>Protection</span><select value={automaticActionsFilter} onChange={event => setAutomaticActionsFilter(event.target.value)}><option value="all">Toutes les protections</option><option value="Anti-Raid">Anti-Raid</option><option value="Anti-Spam">Anti-Spam</option><option value="Anti-Pub">Anti-Pub</option></select></label>
+          </div>
+          {automaticActionsState.error && <div className="auth-error" role="alert">{automaticActionsState.error}</div>}
+          <div className="members-table-wrap">
+            <table className="members-table moderation-automatic-table">
+              <thead><tr><th>Protection</th><th>Membre concerné</th><th>Détection</th><th>Action prise</th><th>Salon</th><th>Date</th></tr></thead>
+              <tbody>
+                {automaticActionsState.loading && !automaticActionsState.events.length ? <tr><td colSpan="6" className="members-empty">Chargement des événements...</td></tr>
+                  : filteredAutomaticActions.length ? filteredAutomaticActions.map(entry => <tr key={entry.id}>
+                    <td><span className="moderation-action-label">{entry.system}</span></td>
+                    <td><strong>{entry.member || (entry.member_id ? "Utilisateur (" + entry.member_id + ")" : "Non identifié")}</strong></td>
+                    <td className="moderation-reason-cell"><strong>{entry.reason || "Détection automatique"}</strong>{entry.details && <small className="automatic-event-details">{entry.details}</small>}</td>
+                    <td>{entry.action || "Action inconnue"}</td>
+                    <td>{entry.channel || "—"}</td>
+                    <td className="moderation-date-cell">{entry.date || "Date inconnue"}</td>
+                  </tr>) : <tr><td colSpan="6" className="members-empty"><strong>{automaticActionsState.loading ? "Actualisation..." : "Aucun événement automatique"}</strong><span>{automaticActionsQuery || automaticActionsFilter !== "all" ? "Modifie les filtres pour afficher d'autres événements." : "Les détections Anti-Raid, Anti-Spam et Anti-Pub apparaîtront ici."}</span></td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>}
       </section>}
       {apiState.data && activePage === "moderation-config" && <section className="moderation-settings">
         <div className="section-heading">
