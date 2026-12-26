@@ -1280,7 +1280,7 @@ export default function App() {
             <label className="captcha-switch-row"><span><strong>Vérification automatique des membres du serveur public</strong><small>Attribuer directement le rôle aux membres déjà présents dans le serveur public.</small></span><input type="checkbox" checked={captchaState.config.auto_verify_public} onChange={event => updateCaptchaField("auto_verify_public", event.target.checked)}/></label>
             <label className="welcome-editor-field"><span>ID Discord du propriétaire pour les alertes (facultatif)</span><input type="text" inputMode="numeric" placeholder="ID utilisateur Discord" value={captchaState.config.owner_user_id} onChange={event => updateCaptchaField("owner_user_id", event.target.value)}/></label>
           </div>
-          <div className="captcha-save-row"><p>Les paramètres sont enregistrés séparément pour chaque serveur Discord.</p><button type="submit" className="server-config-save" disabled={captchaState.saving || captchaState.loading}>{captchaState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Save size={15}/> Enregistrer les paramètres</>}</button></div>
+          <div className="captcha-save-row"><p>Les paramètres sont enregistrés séparément pour chaque serveur Discord.</p><button type="submit" className="server-config-save" disabled={captchaState.saving || captchaState.loading}>{captchaState.saving ? <><RefreshCw size={14} className="spin"/> Enregistrement...</> : <><Check size={15}/> Enregistrer les paramètres</>}</button></div>
         </form>}
       </section>}
       {apiState.data && activePage === "giveaways" && <section className="giveaways-page">
