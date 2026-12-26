@@ -9,13 +9,13 @@ function invalidGuild() {
 
 export async function onRequestGet({ request, env, params }) {
   const guildId = String(params.guild_id || "");
-  if (!/^\\d{15,22}$/.test(guildId)) return invalidGuild();
+  if (!/^\d{15,22}$/.test(guildId)) return invalidGuild();
   return proxyExora({ request, env }, "GET", "/api/v1/guild/" + guildId + "/reaction-roles");
 }
 
 export async function onRequestPost({ request, env, params }) {
   const guildId = String(params.guild_id || "");
-  if (!/^\\d{15,22}$/.test(guildId)) return invalidGuild();
+  if (!/^\d{15,22}$/.test(guildId)) return invalidGuild();
   const parsed = await readJsonBody(request);
   if (parsed.error) return parsed.error;
   return proxyExora({ request, env }, "POST", "/api/v1/guild/" + guildId + "/reaction-roles", parsed.body);
