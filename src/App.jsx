@@ -1048,10 +1048,13 @@ export default function App() {
       </section>}
       {apiState.data && activePage === "giveaways" && <section className="giveaways-page">
         <div className="section-heading">
-          <div><h3>Giveaways & concours</h3><p>Consulte les concours publiés sur ce serveur, leurs participations et les derniers gagnants.</p></div>
-          <button type="button" className="members-refresh giveaways-refresh" onClick={loadGiveaways} disabled={giveawaysState.loading}><RefreshCw size={14} className={giveawaysState.loading ? "spin" : ""}/> Actualiser</button>
+          <div><h3>Giveaways & concours</h3><p>Crée, modifie et clôture tes concours directement depuis Exora.</p></div>
+          <div className="giveaways-heading-actions">
+            <button type="button" className="members-refresh giveaways-refresh" onClick={loadGiveaways} disabled={giveawaysState.loading}><RefreshCw size={14} className={giveawaysState.loading ? "spin" : ""}/> Actualiser</button>
+            <button type="button" className="primary-button giveaways-create" disabled={!giveawaysState.enabled} onClick={() => setGiveawayEditor({ open: true, mode: "create", item: null, saving: false, error: "" })}><Plus size={15}/> Créer un concours</button>
+          </div>
         </div>
-        {!giveawaysState.enabled && <div className="giveaways-notice">Le module Giveaways est actuellement désactivé. Les concours déjà enregistrés restent consultables.</div>}
+        {!giveawaysState.enabled && <div className="giveaways-notice">Le module Giveaways est désactivé. Active-le dans Modules pour publier de nouveaux concours.</div>}
         {giveawaysState.error && <div className="auth-error" role="alert">{giveawaysState.error}</div>}
         <div className="giveaways-stats-grid">
           <article className="giveaways-stat-card"><span><Gift size={15}/> Concours en cours</span><strong>{giveawaysState.stats.active_count}</strong><small>Giveaways actifs enregistrés</small></article>
@@ -1067,7 +1070,12 @@ export default function App() {
               <small>{item.channel_name} · Créé par {item.host_name} · {item.participants} participant{item.participants > 1 ? "s" : ""} · {item.winner_count} gagnant{item.winner_count > 1 ? "s" : ""}</small>
               <small><Clock size={12}/> Fin : {item.end_time ? new Date(item.end_time * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "Date inconnue"}</small>
             </div>
-            <a href={item.message_url} target="_blank" rel="noreferrer">Voir sur Discord <ArrowRight size={13}/></a>
+            <div className="giveaway-actions">
+              <button type="button" onClick={() => setGiveawayDetail(item)}><Users size={13}/> Participants</button>
+              <button type="button" onClick={() => setGiveawayEditor({ open: true, mode: "edit", item, saving: false, error: "" })}><Settings size={13}/> Modifier</button>
+              <button type="button" className="giveaway-end-button" disabled={giveawayEditor.saving} onClick={() => endGiveaway(item)}><Trophy size={13}/> Terminer</button>
+              <a href={item.message_url} target="_blank" rel="noreferrer">Discord <ArrowRight size={13}/></a>
+            </div>
           </article>)}</div> : <div className="giveaways-empty">Aucun concours en cours sur ce serveur.</div>}
         </div>
         <div className="giveaways-list-panel">
@@ -1082,7 +1090,32 @@ export default function App() {
             <a href={item.message_url} target="_blank" rel="noreferrer">Voir sur Discord <ArrowRight size={13}/></a>
           </article>)}</div> : <div className="giveaways-empty">Aucun concours terminé dans l’historique.</div>}
         </div>
-        <p className="giveaways-next-step">La consultation est en place. La création et la gestion des concours depuis le dashboard seront ajoutées dans la prochaine étape.</p>
+        {giveawayEditor.open && <div className="giveaway-modal" role="dialog" aria-modal="true" aria-label={giveawayEditor.mode === "edit" ? "Modifier un concours" : "Créer un concours"}>
+          <form className="giveaway-modal-card" onSubmit={submitGiveawayForm}>
+            <div className="giveaway-modal-header"><div><strong>{giveawayEditor.mode === "edit" ? "Modifier le concours" : "Créer un concours"}</strong><small>Les changements sont publiés directement sur Discord.</small></div><button type="button" onClick={() => setGiveawayEditor({ open: false, mode: "create", item: null, saving: false, error: "" })}>✕</button></div>
+            <div className="giveaway-modal-body">
+              {giveawayEditor.error && <div className="auth-error">{giveawayEditor.error}</div>}
+              <label>Titre du concours<input name="name" required maxLength="180" defaultValue={giveawayEditor.item?.name || ""} placeholder="Ex. Concours de Noël"/></label>
+              <label>Récompense<input name="reward" required maxLength="500" defaultValue={giveawayEditor.item?.reward || ""} placeholder="Ex. Une carte cadeau de 20 €"/></label>
+              <label>Description<textarea name="description" rows="3" maxLength="3500" defaultValue={giveawayEditor.item?.description || ""} placeholder="Explique les conditions et les détails du concours…"/></label>
+              {giveawayEditor.mode === "create" && <label>Salon Discord<select name="channel_id" required defaultValue=""><option value="" disabled>Choisir un salon textuel</option>{(apiState.data.channels || []).filter(channel => channel.type === "text").map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>}
+              <div className="giveaway-form-grid">
+                <label>Nombre de gagnants<input name="winner_count" type="number" min="1" max="20" required defaultValue={giveawayEditor.item?.winner_count || 1}/></label>
+                <label>Date et heure de fin<input name="end_time" type="datetime-local" required defaultValue={toLocalDateTime(giveawayEditor.item?.end_time)}/></label>
+              </div>
+            </div>
+            <div className="giveaway-modal-footer"><button type="button" className="secondary-button" onClick={() => setGiveawayEditor({ open: false, mode: "create", item: null, saving: false, error: "" })}>Annuler</button><button type="submit" className="primary-button" disabled={giveawayEditor.saving}>{giveawayEditor.saving ? "Enregistrement…" : giveawayEditor.mode === "edit" ? "Enregistrer les modifications" : "Publier le concours"}</button></div>
+          </form>
+        </div>}
+        {giveawayDetail && <div className="giveaway-modal" role="dialog" aria-modal="true" aria-label="Participants au concours">
+          <div className="giveaway-modal-card giveaway-detail-card">
+            <div className="giveaway-modal-header"><div><strong>Participants — {giveawayDetail.name}</strong><small>{giveawayDetail.participants} inscrit(s)</small></div><button type="button" onClick={() => setGiveawayDetail(null)}>✕</button></div>
+            <div className="giveaway-modal-body giveaway-participant-list">
+              {giveawayDetail.participant_list?.length ? giveawayDetail.participant_list.map(user => <div key={user.id}><span>{user.name}</span><small>{user.id}</small></div>) : <div className="giveaways-empty">Aucun participant pour le moment.</div>}
+            </div>
+            <div className="giveaway-modal-footer"><button type="button" className="secondary-button" onClick={() => setGiveawayDetail(null)}>Fermer</button></div>
+          </div>
+        </div>}
       </section>}
       {apiState.data && activePage === "modules" && <section className="module-management">
         <div className="section-heading">
