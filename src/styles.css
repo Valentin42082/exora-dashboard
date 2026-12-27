@@ -1142,3 +1142,27 @@
   cursor: wait;
 }
 .word-reactions-page .community-refresh svg { flex-shrink: 0; }
+
+
+/* Starboards — configuration et historique */
+.starboards-page .community-refresh {
+  display:inline-flex;align-items:center;justify-content:center;width:38px;min-width:38px;height:38px;
+  padding:0;border:1px solid rgba(185,168,255,.24);border-radius:9px;background:#202638!important;
+  color:#d8ccff!important;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+.starboards-page .community-refresh:hover:not(:disabled){border-color:rgba(185,168,255,.52);background:#30284a!important;color:#fff!important;transform:translateY(-1px)}
+.starboards-page .community-refresh:disabled{opacity:.55;cursor:wait}
+.starboards-page .community-refresh svg{flex-shrink:0}
+.starboard-config-card{gap:17px}
+.starboard-enabled{padding:11px 13px;border:1px solid rgba(146,118,236,.2);border-radius:9px;background:rgba(146,118,236,.07)}
+.starboard-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.starboard-form-grid .welcome-editor-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.starboard-form-grid .welcome-editor-field>span{color:#cbd5e1;font-size:11px;font-weight:650}
+.starboard-form-grid .welcome-editor-field input,.starboard-form-grid .welcome-editor-field select{width:100%;min-height:39px;padding:9px 11px;border:1px solid rgba(148,163,184,.2);border-radius:9px;outline:0;background:#0f121e!important;color:#f1f3fb!important;color-scheme:dark;font:500 12px 'DM Sans',sans-serif}
+.starboard-form-grid .welcome-editor-field select[multiple]{height:auto;min-height:126px;padding:6px}
+.starboard-form-grid .welcome-editor-field select option{padding:5px;background:#171827;color:#fff}
+.starboard-form-grid .welcome-editor-field input:focus,.starboard-form-grid .welcome-editor-field select:focus{border-color:rgba(146,118,236,.75);box-shadow:0 0 0 3px rgba(146,118,236,.1)}
+.starboard-form-grid .welcome-editor-field small{color:#8993aa;font-size:10px;line-height:1.5}
+.starboard-excluded{grid-column:1/-1}
+.starboard-recent-list .custom-role-info small{overflow-wrap:anywhere}
+@media(max-width:700px){.starboard-form-grid{grid-template-columns:1fr}.starboard-excluded{grid-column:auto}.starboard-page .section-heading{align-items:flex-start}}
