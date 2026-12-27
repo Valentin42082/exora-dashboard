@@ -35,6 +35,7 @@ export default function App() {
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
   const [eventEditingId, setEventEditingId] = useState("");
+  const [eventEditingStatus, setEventEditingStatus] = useState("");
   const [newRewardRoleName, setNewRewardRoleName] = useState("");
   const [newRewardRoleColor, setNewRewardRoleColor] = useState("#8B75F5");
   const [creatingRewardRole, setCreatingRewardRole] = useState(false);
@@ -374,7 +375,10 @@ export default function App() {
     if (!selectedGuild || communityState.saving) return;
     setCommunityState(current => ({ ...current, saving: true, error: "", success: "" }));
     try {
-      const payload = { ...eventForm, start_time: new Date(eventForm.start_time).toISOString(), end_time: new Date(eventForm.end_time).toISOString() };
+      const isEditingRunningEvent = eventEditingId && eventEditingStatus.toLowerCase().includes("active");
+      const payload = isEditingRunningEvent
+        ? { name: eventForm.name, description: eventForm.description, location: eventForm.location }
+        : { ...eventForm, start_time: new Date(eventForm.start_time).toISOString(), end_time: new Date(eventForm.end_time).toISOString() };
       const eventUrl = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/events" + (eventEditingId ? "/" + encodeURIComponent(eventEditingId) : "");
       const response = await fetch(eventUrl, { method: eventEditingId ? "PATCH" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
       const data = await response.json().catch(() => ({}));
@@ -382,6 +386,7 @@ export default function App() {
       setEventForm({ name: "", description: "", location: "", start_time: "", end_time: "" });
       const wasEditing = Boolean(eventEditingId);
       setEventEditingId("");
+      setEventEditingStatus("");
       await loadCommunity();
       setCommunityState(current => ({ ...current, saving: false, success: wasEditing ? "Événement Discord modifié." : "Événement Discord créé.", error: "" }));
     } catch (error) { setCommunityState(current => ({ ...current, saving: false, error: error.message || "Création impossible." })); }
@@ -394,12 +399,14 @@ export default function App() {
       return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     };
     setEventEditingId(item.id);
+    setEventEditingStatus(String(item.status || ""));
     setEventForm({ name: item.name || "", description: item.description || "", location: item.location || "", start_time: toLocalInput(item.start_time), end_time: toLocalInput(item.end_time) });
     setCommunityState(current => ({ ...current, success: "Modification de l'événement « " + item.name + " ».", error: "" }));
   }
 
   function resetEventEditor() {
     setEventEditingId("");
+    setEventEditingStatus("");
     setEventForm({ name: "", description: "", location: "", start_time: "", end_time: "" });
   }
 
@@ -1221,8 +1228,8 @@ export default function App() {
             <label className="welcome-editor-field"><span>Nom</span><input required maxLength="100" value={eventForm.name} onChange={e => setEventForm(c => ({ ...c, name: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Description</span><textarea rows="3" maxLength="1000" value={eventForm.description} onChange={e => setEventForm(c => ({ ...c, description: e.target.value }))}/></label>
             <label className="welcome-editor-field"><span>Lieu</span><input required maxLength="100" value={eventForm.location} onChange={e => setEventForm(c => ({ ...c, location: e.target.value }))}/></label>
-            <label className="welcome-editor-field"><span>Début</span><input required type="datetime-local" value={eventForm.start_time} onChange={e => setEventForm(c => ({ ...c, start_time: e.target.value }))}/></label>
-            <label className="welcome-editor-field"><span>Fin</span><input required type="datetime-local" value={eventForm.end_time} onChange={e => setEventForm(c => ({ ...c, end_time: e.target.value }))}/></label>
+            {!(eventEditingId && eventEditingStatus.toLowerCase().includes("active")) && <><label className="welcome-editor-field"><span>Début</span><input required type="datetime-local" value={eventForm.start_time} onChange={e => setEventForm(c => ({ ...c, start_time: e.target.value }))}/></label>
+            <label className="welcome-editor-field"><span>Fin</span><input required type="datetime-local" value={eventForm.end_time} onChange={e => setEventForm(c => ({ ...c, end_time: e.target.value }))}/></label></>}{eventEditingId && eventEditingStatus.toLowerCase().includes("active") && <p className="community-feature-status">Événement en cours : Discord interdit de modifier ses dates. Seuls le nom et la description seront modifiables.</p>}
             <div className="community-form-actions"><button className="server-config-save" type="submit" disabled={communityState.saving}>{communityState.saving ? "Enregistrement…" : eventEditingId ? "Enregistrer les modifications" : "Créer l'événement"}</button>{eventEditingId && <button className="community-cancel-edit" type="button" onClick={resetEventEditor}>Annuler</button>}</div>
           </form>
           <div className="server-config-card"><div className="server-config-card-heading"><span className="server-config-icon">🗓️</span><div><h4>Événements du serveur</h4><p>Événements planifiés et inscrits.</p></div></div>
