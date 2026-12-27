@@ -1,4 +1,4 @@
-import { proxyExora } from "../../../../_lib/exora.js";
+import { proxyExora } from "../../../_lib/exora.js";
 
 const ALLOWED = new Set(["youtube", "twitch", "reddit"]);
 
