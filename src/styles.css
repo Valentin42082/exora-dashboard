@@ -953,3 +953,48 @@
   background: #25213a !important;
   color: #eee9ff !important;
 }
+
+
+/* Commandes personnalisées — préfixe et gestion */
+.community-prefix-example {
+  margin: 12px 0 18px;
+  color: #aeb8cc;
+  font-size: 13px;
+}
+.community-prefix-example code,
+.community-section .setting-field code,
+.community-feature-preview code {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 1px solid rgba(148, 163, 184, .2);
+  border-radius: 6px;
+  background: #101727;
+  color: #c4b5fd;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.community-custom-command-list .custom-role-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.community-custom-command-list .custom-role-info {
+  flex: 1 1 260px;
+  min-width: 180px;
+}
+.community-custom-command-list .custom-role-info small {
+  display: block;
+  max-width: 100%;
+  max-height: 5.2em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.community-custom-command-list .community-row-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.community-section .setting-field small {
+  color: #94a3b8;
+  font-size: 12px;
+}
