@@ -1304,7 +1304,6 @@ export default function App() {
       <nav className="side-nav" aria-label="Navigation principale">
         <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
-          <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques avancées</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
 
 
@@ -1322,6 +1321,7 @@ export default function App() {
           <button type="button" className={activePage === "social" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("social")}><Send size={17}/> Sociale</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
+          <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques & courbes</button>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
           <button type="button" className={activePage === "moderation-logs" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-logs"); setModerationTab("logs"); }}><ClipboardList size={17}/> Logs des actions</button>
           <button type="button" className={activePage === "moderation-infractions" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-infractions"); setModerationTab("infractions"); }}><AlertTriangle size={17}/> Infractions</button>
