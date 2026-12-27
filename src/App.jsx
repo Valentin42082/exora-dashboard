@@ -32,6 +32,8 @@ export default function App() {
   const [automaticActionsFilter, setAutomaticActionsFilter] = useState("all");
   const [advancedStatsState, setAdvancedStatsState] = useState({ loading: false, error: "", days: 30, data: null });
   const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", leaderboardSort: "level", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], members: [], events: [], xpLeaders: [], activityLeaders: [] });
+  const [customCommandsState, setCustomCommandsState] = useState({ loading: false, saving: false, error: "", success: "", prefix: "!", commands: [], variables: [] });
+  const [customCommandForm, setCustomCommandForm] = useState({ id: "", name: "", response: "", enabled: true });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
   const [eventEditingId, setEventEditingId] = useState("");
@@ -85,7 +87,8 @@ export default function App() {
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
-    if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard", "custom-commands", "word-reactions", "starboards"].includes(activePage)) loadCommunity();
+    if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard"].includes(activePage)) loadCommunity();
+    if (apiState.data && selectedGuild && activePage === "custom-commands") loadCustomCommands();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -327,6 +330,96 @@ export default function App() {
       for (let i = 0; i < requests.length; i++) if (!requests[i].ok || !data[i].ok) throw new Error(data[i].error || "Chargement communautaire impossible.");
       setCommunityState(current => ({ ...current, loading: false, error: "", birthdays: data[0].birthdays || [], birthdayConfig: data[0].config || current.birthdayConfig, channels: data[0].channels || [], events: data[1].events || [], xpLeaders: data[2].members || [], rawXpLeaders: data[3].members || [], activityLeaders: data[4].members || [], winsLeaders: data[5].members || [], members: data[6].members || [] }));
     } catch (error) { setCommunityState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger la communauté." })); }
+  }
+
+
+  async function loadCustomCommands() {
+    if (!selectedGuild) return;
+    setCustomCommandsState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/custom-commands", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des commandes personnalisées impossible.");
+      setCustomCommandsState(current => ({ ...current, loading: false, error: "", prefix: data.prefix ?? "!", commands: data.commands || [], variables: data.variables || [] }));
+    } catch (error) {
+      setCustomCommandsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les commandes." }));
+    }
+  }
+
+  async function saveCustomPrefix(event) {
+    event.preventDefault();
+    if (!selectedGuild || customCommandsState.saving) return;
+    setCustomCommandsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/custom-commands", {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix: customCommandsState.prefix }), cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement du préfixe impossible.");
+      setCustomCommandsState(current => ({ ...current, saving: false, prefix: data.prefix, success: "Préfixe enregistré pour ce serveur.", error: "" }));
+    } catch (error) {
+      setCustomCommandsState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer le préfixe." }));
+    }
+  }
+
+  async function submitCustomCommand(event) {
+    event.preventDefault();
+    if (!selectedGuild || customCommandsState.saving) return;
+    setCustomCommandsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const editing = Boolean(customCommandForm.id);
+      const url = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/custom-commands" + (editing ? "/" + encodeURIComponent(customCommandForm.id) : "");
+      const response = await fetch(url, {
+        method: editing ? "PATCH" : "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: customCommandForm.name, response: customCommandForm.response, enabled: customCommandForm.enabled }),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la commande impossible.");
+      setCustomCommandForm({ id: "", name: "", response: "", enabled: true });
+      await loadCustomCommands();
+      setCustomCommandsState(current => ({ ...current, saving: false, success: editing ? "Commande modifiée." : "Commande créée.", error: "" }));
+    } catch (error) {
+      setCustomCommandsState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer la commande." }));
+    }
+  }
+
+  function editCustomCommand(command) {
+    setCustomCommandForm({ id: command.id, name: command.name, response: command.response, enabled: command.enabled });
+    setCustomCommandsState(current => ({ ...current, error: "", success: "Modification de la commande « " + command.name + " »." }));
+  }
+
+  async function toggleCustomCommand(command) {
+    if (!selectedGuild || customCommandsState.saving) return;
+    setCustomCommandsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/custom-commands/" + encodeURIComponent(command.id), {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: command.name, response: command.response, enabled: !command.enabled }), cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Modification impossible.");
+      await loadCustomCommands();
+      setCustomCommandsState(current => ({ ...current, saving: false, success: command.enabled ? "Commande désactivée." : "Commande activée.", error: "" }));
+    } catch (error) {
+      setCustomCommandsState(current => ({ ...current, saving: false, error: error.message || "Impossible de modifier la commande." }));
+    }
+  }
+
+  async function deleteCustomCommand(command) {
+    if (!selectedGuild || customCommandsState.saving || !window.confirm("Supprimer la commande « " + command.name + " » ?")) return;
+    setCustomCommandsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/custom-commands/" + encodeURIComponent(command.id), { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Suppression impossible.");
+      setCustomCommandsState(current => ({ ...current, saving: false, commands: current.commands.filter(item => item.id !== command.id), success: "Commande supprimée.", error: "" }));
+      if (customCommandForm.id === command.id) setCustomCommandForm({ id: "", name: "", response: "", enabled: true });
+    } catch (error) {
+      setCustomCommandsState(current => ({ ...current, saving: false, error: error.message || "Impossible de supprimer la commande." }));
+    }
   }
 
   function editBirthday(item) {
@@ -1250,12 +1343,42 @@ export default function App() {
         </div>
       </section>}
       {apiState.data && activePage === "custom-commands" && <section className="community-section">
-        <div className="section-heading"><div><h3>Commandes personnalisées</h3><p>Crée des commandes propres à ton serveur.</p></div></div>
-        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
-        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
-        
+        <div className="section-heading"><div><h3>Commandes personnalisées</h3><p>Crée des commandes propres à ton serveur, avec un préfixe entièrement personnalisable.</p></div><button className="members-refresh" type="button" onClick={loadCustomCommands} disabled={customCommandsState.loading}><RefreshCw size={14}/></button></div>
+        {customCommandsState.error && <div className="auth-error" role="alert">{customCommandsState.error}</div>}
+        {customCommandsState.success && <div className="server-config-success"><Check size={15}/>{customCommandsState.success}</div>}
         <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Code size={19}/></span><div><h4>Commandes personnalisées</h4><p>Crée des commandes propres à ton serveur, avec une réponse et des options personnalisables.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Nom et déclencheur de la commande</li><li>Réponse personnalisée avec variables et mentions</li><li>Activation, modification et suppression des commandes</li><li>Gestion indépendante pour chaque serveur</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+          <div className="server-config-card">
+            <div className="server-config-card-heading"><span className="server-config-icon"><Code size={19}/></span><div><h4>Préfixe du serveur</h4><p>Choisis les caractères qui déclenchent tes commandes. Ce préfixe est indépendant pour chaque serveur.</p></div></div>
+            <form className="moderation-form" onSubmit={saveCustomPrefix}>
+              <label className="setting-field"><span>Préfixe personnalisé</span><input value={customCommandsState.prefix} maxLength={16} onChange={event => setCustomCommandsState(current => ({ ...current, prefix: event.target.value }))} placeholder="Ex. ?, >>, exo "/></label>
+              <p className="community-prefix-example">Exemple : <code>{customCommandsState.prefix}bonjour</code></p>
+              <div className="moderation-save-row"><span className="moderation-feedback">Jusqu'à 16 caractères, espaces compris.</span><button className="moderation-save-button" type="submit" disabled={customCommandsState.saving || !customCommandsState.prefix.trim()}>{customCommandsState.saving ? "Enregistrement..." : "Enregistrer le préfixe"} <ArrowRight size={15}/></button></div>
+            </form>
+          </div>
+          <div className="server-config-card">
+            <div className="server-config-card-heading"><span className="server-config-icon"><Plus size={19}/></span><div><h4>{customCommandForm.id ? "Modifier une commande" : "Créer une commande"}</h4><p>Le nom ne contient pas le préfixe. Exora le rajoute automatiquement.</p></div></div>
+            <form className="moderation-form" onSubmit={submitCustomCommand}>
+              <label className="setting-field"><span>Nom de la commande</span><input value={customCommandForm.name} maxLength={32} onChange={event => setCustomCommandForm(current => ({ ...current, name: event.target.value.toLowerCase().replace(/\s/g, "") }))} placeholder="bonjour" required/><small>Exemple d'appel : <code>{customCommandsState.prefix}{customCommandForm.name || "bonjour"}</code></small></label>
+              <label className="setting-field"><span>Réponse d'Exora</span><textarea rows={5} maxLength={2000} value={customCommandForm.response} onChange={event => setCustomCommandForm(current => ({ ...current, response: event.target.value }))} placeholder="Salut {mention} ! Bienvenue sur {server}." required/><small>{customCommandForm.response.length}/2000 caractères</small></label>
+              <label className="setting-check"><input type="checkbox" checked={customCommandForm.enabled} onChange={event => setCustomCommandForm(current => ({ ...current, enabled: event.target.checked }))}/><span>Activer cette commande immédiatement</span></label>
+              <div className="moderation-save-row"><span className="moderation-feedback">{customCommandForm.id ? "Les modifications remplaceront la réponse actuelle." : "La commande sera ajoutée à ce serveur."}</span><button className="moderation-save-button" type="submit" disabled={customCommandsState.saving || !customCommandForm.name.trim() || !customCommandForm.response.trim()}>{customCommandsState.saving ? "Enregistrement..." : customCommandForm.id ? "Enregistrer" : "Créer la commande"} <ArrowRight size={15}/></button></div>
+              {customCommandForm.id && <button className="community-cancel-edit" type="button" onClick={() => setCustomCommandForm({ id: "", name: "", response: "", enabled: true })}>Annuler la modification</button>}
+            </form>
+          </div>
+          <div className="server-config-card community-wide">
+            <div className="section-heading"><div><h4>Commandes configurées</h4><p>{customCommandsState.commands.length} commande{customCommandsState.commands.length > 1 ? "s" : ""} enregistrée{customCommandsState.commands.length > 1 ? "s" : ""} sur ce serveur.</p></div></div>
+            {customCommandsState.loading && !customCommandsState.commands.length ? <div className="custom-roles-empty">Chargement des commandes...</div> : customCommandsState.commands.length ? <div className="custom-roles-list">
+              {customCommandsState.commands.map(command => <div className="custom-role-row" key={command.id}>
+                <span className="custom-role-dot"/><span className="custom-role-info"><strong>{customCommandsState.prefix}{command.name}</strong><small>{command.response}</small></span>
+                <span className={command.enabled ? "enabled-label" : "disabled-label"}>{command.enabled ? "Activée" : "Désactivée"}</span>
+                <div className="community-row-actions"><button type="button" onClick={() => editCustomCommand(command)} disabled={customCommandsState.saving}>Modifier</button><button type="button" onClick={() => toggleCustomCommand(command)} disabled={customCommandsState.saving}>{command.enabled ? "Désactiver" : "Activer"}</button><button type="button" className="danger" onClick={() => deleteCustomCommand(command)} disabled={customCommandsState.saving}>Supprimer</button></div>
+              </div>)}
+            </div> : <div className="custom-roles-empty"><Code size={22}/><strong>Aucune commande personnalisée</strong><span>Crée ta première commande avec le préfixe que tu viens de choisir.</span></div>}
+          </div>
+          <div className="server-config-card community-wide">
+            <div className="server-config-card-heading"><span className="server-config-icon"><Sparkles size={19}/></span><div><h4>Variables disponibles</h4><p>Ces variables sont remplacées automatiquement quand la commande est utilisée.</p></div></div>
+            <div className="community-feature-preview"><ul><li><code>{"{user}"}</code> : nom affiché du membre</li><li><code>{"{user_name}"}</code> : nom du compte Discord</li><li><code>{"{mention}"}</code> : mention du membre</li><li><code>{"{user_id}"}</code> : identifiant du membre</li><li><code>{"{server}"}</code> : nom du serveur</li><li><code>{"{channel}"}</code> : nom du salon</li><li><code>{"{prefix}"}</code> : préfixe actuel</li><li><code>{"{args}"}</code> : texte ajouté après le nom de commande</li></ul></div>
+          </div>
         </div>
       </section>}
       {apiState.data && activePage === "word-reactions" && <section className="community-section">
