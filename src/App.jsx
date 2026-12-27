@@ -403,15 +403,17 @@ export default function App() {
     setEventForm({ name: "", description: "", location: "", start_time: "", end_time: "" });
   }
 
-  async function cancelCommunityEvent(eventId) {
-    if (!selectedGuild || !window.confirm("Annuler cet événement Discord ?")) return;
+  async function cancelCommunityEvent(event) {
+    const isRunning = String(event?.status || "").toLowerCase().includes("active");
+    const actionLabel = isRunning ? "Terminer" : "Annuler";
+    if (!selectedGuild || !event?.id || !window.confirm(actionLabel + " cet événement Discord ?")) return;
     try {
-      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/events/" + encodeURIComponent(eventId), { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/events/" + encodeURIComponent(event.id), { method: "DELETE", credentials: "same-origin", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "Annulation impossible.");
+      if (!response.ok || !data.ok) throw new Error(data.error || actionLabel + " impossible.");
       await loadCommunity();
-      setCommunityState(current => ({ ...current, success: "Événement annulé.", error: "" }));
-    } catch (error) { setCommunityState(current => ({ ...current, error: error.message || "Annulation impossible." })); }
+      setCommunityState(current => ({ ...current, success: data.action === "completed" ? "Événement terminé." : "Événement annulé.", error: "" }));
+    } catch (error) { setCommunityState(current => ({ ...current, error: error.message || actionLabel + " impossible." })); }
   }
 
   async function loadModerationLogs() {
@@ -1224,7 +1226,7 @@ export default function App() {
             <div className="community-form-actions"><button className="server-config-save" type="submit" disabled={communityState.saving}>{communityState.saving ? "Enregistrement…" : eventEditingId ? "Enregistrer les modifications" : "Créer l'événement"}</button>{eventEditingId && <button className="community-cancel-edit" type="button" onClick={resetEventEditor}>Annuler</button>}</div>
           </form>
           <div className="server-config-card"><div className="server-config-card-heading"><span className="server-config-icon">🗓️</span><div><h4>Événements du serveur</h4><p>Événements planifiés et inscrits.</p></div></div>
-            <div className="custom-roles-list">{communityState.events.map(item => <div className="custom-role-row" key={item.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.name}</strong><small>{item.location} · {item.start_time ? new Date(item.start_time).toLocaleString("fr-FR") : "Date inconnue"} · {item.user_count} intéressé(s)</small><small>{item.status}</small></span><div className="community-row-actions"><a href={item.url} target="_blank" rel="noreferrer">Ouvrir</a><button type="button" className="community-edit-action" onClick={() => editCommunityEvent(item)}><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => cancelCommunityEvent(item.id)}>Annuler</button></div></div>)}{!communityState.events.length && <div className="custom-roles-empty">Aucun événement Discord.</div>}</div>
+            <div className="custom-roles-list">{communityState.events.map(item => <div className="custom-role-row" key={item.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.name}</strong><small>{item.location} · {item.start_time ? new Date(item.start_time).toLocaleString("fr-FR") : "Date inconnue"} · {item.user_count} intéressé(s)</small><small>{item.status}</small></span><div className="community-row-actions"><a href={item.url} target="_blank" rel="noreferrer">Ouvrir</a><button type="button" className="community-edit-action" onClick={() => editCommunityEvent(item)}><Pencil size={14}/> Modifier</button><button type="button" className="danger" onClick={() => cancelCommunityEvent(item)}>{String(item.status || "").toLowerCase().includes("active") ? "Terminer" : "Annuler"}</button></div></div>)}{!communityState.events.length && <div className="custom-roles-empty">Aucun événement Discord.</div>}</div>
           </div>
         </div>
       </section>}
