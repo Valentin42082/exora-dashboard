@@ -35,6 +35,7 @@ export default function App() {
   const [customCommandsState, setCustomCommandsState] = useState({ loading: false, saving: false, error: "", success: "", prefix: "!", commands: [], variables: [] });
   const [customCommandForm, setCustomCommandForm] = useState({ id: "", name: "", response: "", enabled: true });
   const [wordReactionsState, setWordReactionsState] = useState({ loading: false, saving: false, error: "", success: "", rules: [] });
+  const [socialState, setSocialState] = useState({ loading: false, saving: false, error: "", success: "", accounts: {}, settings: {}, channels: [], moduleEnabled: true, busyProvider: "" });
   const [wordReactionForm, setWordReactionForm] = useState({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
@@ -85,6 +86,17 @@ export default function App() {
   useEffect(() => { loadSession(); }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connected = params.get("social_connected");
+    const error = params.get("social_error");
+    if (connected || error) {
+      setActivePage("social");
+      setSocialState(current => ({ ...current, success: connected ? "Compte " + connected + " connecté avec succès." : "", error: error ? "La connexion du compte " + error + " a échoué. Vérifie la configuration OAuth puis réessaie." : "" }));
+      window.history.replaceState({}, "", "/");
+    }
+  }, []);
+
+  useEffect(() => {
     if (apiState.data && selectedGuild && activePage === "advanced-stats") loadAdvancedStats(advancedStatsState.days);
   }, [activePage, selectedGuild?.id, apiState.data]);
 
@@ -92,6 +104,7 @@ export default function App() {
     if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard"].includes(activePage)) loadCommunity();
     if (apiState.data && selectedGuild && activePage === "custom-commands") loadCustomCommands();
     if (apiState.data && selectedGuild && activePage === "word-reactions") loadWordReactions();
+    if (apiState.data && selectedGuild && activePage === "social") loadSocial();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -436,6 +449,67 @@ export default function App() {
       setWordReactionsState(current => ({ ...current, loading: false, rules: data.rules || [], error: "" }));
     } catch (error) {
       setWordReactionsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les règles." }));
+    }
+  }
+
+  async function loadSocial() {
+    if (!selectedGuild) return;
+    setSocialState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des connexions sociales impossible.");
+      setSocialState(current => ({ ...current, loading: false, accounts: data.accounts || {}, settings: data.settings || {}, channels: data.channels || [], moduleEnabled: data.module_enabled !== false, error: "" }));
+    } catch (error) {
+      setSocialState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les connexions sociales." }));
+    }
+  }
+
+  async function connectSocial(provider) {
+    setSocialState(current => ({ ...current, busyProvider: provider, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/social/" + provider + "/start", { method: "POST", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !data.authorize_url) throw new Error(data.error || "Impossible de démarrer la connexion.");
+      window.location.assign(data.authorize_url);
+    } catch (error) {
+      setSocialState(current => ({ ...current, busyProvider: "", error: error.message || "Connexion impossible." }));
+    }
+  }
+
+  async function disconnectSocial(provider) {
+    if (!window.confirm("Déconnecter ton compte " + provider + " d'Exora ?")) return;
+    setSocialState(current => ({ ...current, busyProvider: provider, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/social/" + provider, { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Déconnexion impossible.");
+      await loadSocial();
+      setSocialState(current => ({ ...current, busyProvider: "", success: "Compte " + provider + " déconnecté." }));
+    } catch (error) {
+      setSocialState(current => ({ ...current, busyProvider: "", error: error.message || "Déconnexion impossible." }));
+    }
+  }
+
+  function updateSocialDraft(provider, key, value) {
+    setSocialState(current => ({ ...current, settings: { ...current.settings, [provider]: { ...(current.settings[provider] || {}), [key]: value } } }));
+  }
+
+  async function saveSocialSetting(provider) {
+    if (!selectedGuild) return;
+    const draft = socialState.settings[provider] || {};
+    setSocialState(current => ({ ...current, busyProvider: provider, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", {
+        method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, enabled: draft.enabled !== false, channel_id: draft.channel_id || "" }), cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la configuration impossible.");
+      await loadSocial();
+      setSocialState(current => ({ ...current, busyProvider: "", success: "Configuration " + provider + " enregistrée." }));
+    } catch (error) {
+      setSocialState(current => ({ ...current, busyProvider: "", error: error.message || "Enregistrement impossible." }));
     }
   }
 
@@ -1154,7 +1228,7 @@ export default function App() {
     mod_logs: ["Logs de modération", "Historique des actions et événements de modération.", "Modération"],
     tickets_enabled: ["Tickets", "Système de support et de tickets.", "Communauté"],
     giveaways_enabled: ["Giveaways", "Organisation de concours et tirages au sort.", "Communauté"],
-    youtube_alerts: ["Alertes YouTube", "Annonce les nouvelles vidéos sur Discord.", "Notifications"],
+    youtube_alerts: ["Notifications sociales", "Centralise les notifications YouTube, Twitch et Reddit dans Discord.", "Notifications"],
     anti_raid: ["Anti-raid", "Protection contre les arrivées massives.", "Sécurité"],
     anti_spam: ["Anti-spam", "Protection contre les messages répétitifs.", "Sécurité"],
     anti_pub: ["Anti-publicité", "Filtrage des publicités et invitations.", "Sécurité"],
@@ -1238,6 +1312,7 @@ export default function App() {
           <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("leaderboard")}><Medal size={17}/> Classement</button>
           <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
           <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
+          <button type="button" className={activePage === "social" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("social")}><Send size={17}/> Sociale</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
@@ -1475,6 +1550,52 @@ export default function App() {
           </div>
           <div className="community-feature-preview community-wide"><strong>À savoir</strong><ul><li>Les mots sont détectés sans distinction entre majuscules et minuscules.</li><li>Le mode « mot entier » évite de déclencher une règle sur un mot plus long qui contient les mêmes lettres.</li><li>Pour les réponses automatiques, les mentions de membres sont autorisées, mais les mentions globales et de rôles sont bloquées.</li><li>Exora traite jusqu'à cinq règles correspondantes par message pour éviter les réactions en chaîne.</li></ul></div>
         </div>
+      </section>}
+
+      {apiState.data && activePage === "social" && <section className="community-section social-page">
+        <div className="section-heading">
+          <div><h3>Réseaux sociaux</h3><p>Connecte tes comptes personnels pour publier automatiquement tes nouveautés dans les salons Discord.</p></div>
+          <button type="button" className="community-refresh" onClick={loadSocial} disabled={socialState.loading}><RefreshCw size={15} className={socialState.loading ? "spin" : ""}/></button>
+        </div>
+        {socialState.error && <div className="auth-error" role="alert">{socialState.error}</div>}
+        {socialState.success && <div className="server-config-success"><Check size={15}/>{socialState.success}</div>}
+        <div className="social-privacy-note"><ShieldCheck size={17}/><span><strong>Comptes personnels et privés</strong> — chaque utilisateur connecte ses propres comptes avec son Discord. Tes jetons restent privés et ne sont jamais visibles par les autres membres.</span></div>
+        {!socialState.moduleEnabled && <div className="social-module-warning">Le module <strong>Notifications sociales</strong> est désactivé. Active-le dans l'onglet Modules pour permettre les annonces.</div>}
+        <div className="social-provider-grid">
+          {[
+            { id: "youtube", name: "YouTube", mark: "▶", color: "youtube", detail: "Nouvelles vidéos de ta chaîne" },
+            { id: "twitch", name: "Twitch", mark: "▣", color: "twitch", detail: "Alertes lorsque ta chaîne passe en live" },
+            { id: "reddit", name: "Reddit", mark: "◉", color: "reddit", detail: "Nouveaux posts de ton compte" },
+          ].map(provider => {
+            const account = socialState.accounts[provider.id] || {};
+            const setting = socialState.settings[provider.id] || {};
+            const busy = socialState.busyProvider === provider.id;
+            return <article className="social-provider-card" key={provider.id}>
+              <div className="social-provider-heading">
+                <span className={"social-provider-mark " + provider.color}>{provider.mark}</span>
+                <div><h4>{provider.name}</h4><p>{provider.detail}</p></div>
+                <span className={account.connected ? "social-connected" : "social-disconnected"}>{account.connected ? "Connecté" : "Non connecté"}</span>
+              </div>
+              {account.connected ? <div className="social-account-line"><span>Compte associé</span><strong>{account.username}</strong></div> : <p className="social-connect-hint">Aucun compte personnel associé à ton profil Discord.</p>}
+              <div className="social-provider-actions">
+                {account.connected
+                  ? <button type="button" className="social-disconnect-button" onClick={() => disconnectSocial(provider.id)} disabled={busy}>{busy ? "Patiente..." : "Déconnecter"}</button>
+                  : <button type="button" className="primary-button" onClick={() => connectSocial(provider.id)} disabled={busy}>{busy ? "Préparation..." : "Connecter " + provider.name}</button>}
+              </div>
+              <div className="social-server-settings">
+                <label className="setting-field"><span>Salon de notification sur {selectedGuild?.name || "ce serveur"}</span>
+                  <select value={setting.channel_id || ""} onChange={event => updateSocialDraft(provider.id, "channel_id", event.target.value)} disabled={!account.connected}>
+                    <option value="">Choisir un salon Discord</option>
+                    {socialState.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
+                  </select>
+                </label>
+                <label className="setting-check"><input type="checkbox" checked={setting.enabled !== false} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "enabled", event.target.checked)}/><span>Activer les notifications sur ce serveur</span></label>
+                <button type="button" className="social-save-button" onClick={() => saveSocialSetting(provider.id)} disabled={!account.connected || busy || (setting.enabled !== false && !setting.channel_id)}>{busy ? "Enregistrement..." : "Enregistrer"}</button>
+              </div>
+            </article>;
+          })}
+        </div>
+        <div className="community-feature-preview social-explainer"><strong>Comment ça fonctionne ?</strong><ul><li>Tu autorises YouTube, Twitch ou Reddit depuis ton propre compte.</li><li>Exora associe ce compte uniquement à ton identifiant Discord.</li><li>Tu choisis ensuite le salon de ton serveur où publier les notifications.</li><li>Les comptes et jetons d'autres utilisateurs ne sont jamais affichés dans ton espace.</li></ul></div>
       </section>}
 
       {apiState.data && activePage === "members" && <section className="members-section">
