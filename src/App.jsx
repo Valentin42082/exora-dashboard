@@ -35,7 +35,7 @@ export default function App() {
   const [customCommandsState, setCustomCommandsState] = useState({ loading: false, saving: false, error: "", success: "", prefix: "!", commands: [], variables: [] });
   const [customCommandForm, setCustomCommandForm] = useState({ id: "", name: "", response: "", enabled: true });
   const [wordReactionsState, setWordReactionsState] = useState({ loading: false, saving: false, error: "", success: "", rules: [] });
-  const [socialState, setSocialState] = useState({ loading: false, saving: false, error: "", success: "", accounts: {}, settings: {}, channels: [], moduleEnabled: true, busyProvider: "" });
+  const [socialState, setSocialState] = useState({ loading: false, saving: false, error: "", success: "", accounts: {}, settings: {}, channels: [], roles: [], moduleEnabled: true, busyProvider: "" });
   const [wordReactionForm, setWordReactionForm] = useState({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
@@ -466,7 +466,7 @@ export default function App() {
         const detail = data.error || data.message || ("HTTP " + response.status);
         throw new Error("Chargement social impossible : " + detail);
       }
-      setSocialState(current => ({ ...current, loading: false, accounts: data.accounts || {}, settings: data.settings || {}, channels: data.channels || [], moduleEnabled: data.module_enabled !== false, error: "" }));
+      setSocialState(current => ({ ...current, loading: false, accounts: data.accounts || {}, settings: data.settings || {}, channels: data.channels || [], roles: data.roles || [], moduleEnabled: data.module_enabled !== false, error: "" }));
     } catch (error) {
       setSocialState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les connexions sociales." }));
     }
@@ -509,7 +509,7 @@ export default function App() {
     try {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", {
         method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, enabled: draft.enabled === true, channel_id: draft.channel_id || "" }), cache: "no-store"
+        body: JSON.stringify({ provider, enabled: draft.enabled === true, channel_id: draft.channel_id || "", message_template: draft.message_template || "", ping_role_id: draft.ping_role_id || "" }), cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la configuration impossible.");
@@ -1596,6 +1596,18 @@ export default function App() {
                     {socialState.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
                   </select>
                 </label>
+                {(provider.id === "youtube" || provider.id === "twitch") && <>
+                  <label className="setting-field"><span>Message de notification</span>
+                    <textarea rows="4" value={setting.message_template || ""} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "message_template", event.target.value)} placeholder="Personnalise le message envoyé dans Discord..."/>
+                  </label>
+                  <small className="social-template-help">{provider.id === "youtube" ? "Variables : {video_title}, {channel}, {video_url}" : "Variables : {channel}, {stream_title}, {game}, {stream_url}, {viewer_count}"}</small>
+                  <label className="setting-field"><span>Rôle à mentionner (facultatif)</span>
+                    <select value={setting.ping_role_id || ""} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "ping_role_id", event.target.value)}>
+                      <option value="">Aucune mention</option>
+                      {socialState.roles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                    </select>
+                  </label>
+                </>}
                 <label className="setting-check"><input type="checkbox" checked={setting.enabled === true} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "enabled", event.target.checked)}/><span>Activer les notifications sur ce serveur</span></label>
                 <button type="button" className="social-save-button" onClick={() => saveSocialSetting(provider.id)} disabled={!account.connected || busy || (setting.enabled === true && !setting.channel_id)}>{busy ? "Enregistrement..." : "Enregistrer"}</button>
               </div>
