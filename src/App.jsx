@@ -457,8 +457,15 @@ export default function App() {
     setSocialState(current => ({ ...current, loading: true, error: "" }));
     try {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", { credentials: "same-origin", cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des connexions sociales impossible.");
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch {
+        throw new Error("Réponse invalide du serveur social (HTTP " + response.status + "). Vérifie le déploiement Cloudflare et le bot Orion.");
+      }
+      if (!response.ok || !data.ok) {
+        const detail = data.error || data.message || ("HTTP " + response.status);
+        throw new Error("Chargement social impossible : " + detail);
+      }
       setSocialState(current => ({ ...current, loading: false, accounts: data.accounts || {}, settings: data.settings || {}, channels: data.channels || [], moduleEnabled: data.module_enabled !== false, error: "" }));
     } catch (error) {
       setSocialState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les connexions sociales." }));
