@@ -454,7 +454,7 @@ export default function App() {
 
   async function loadSocial() {
     if (!selectedGuild) return;
-    setSocialState(current => ({ ...current, loading: true, error: "", success: "" }));
+    setSocialState(current => ({ ...current, loading: true, error: "" }));
     try {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", { credentials: "same-origin", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
