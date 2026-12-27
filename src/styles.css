@@ -998,3 +998,30 @@
   color: #94a3b8;
   font-size: 12px;
 }
+
+
+/* Commandes personnalisées — boutons Modifier et Activer/Désactiver */
+.community-custom-command-list .community-row-actions button:not(.danger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid rgba(146,118,236,.30) !important;
+  border-radius: 8px;
+  background: #24213a !important;
+  color: #d8ccff !important;
+  font: 600 10px 'DM Sans', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.community-custom-command-list .community-row-actions button:not(.danger):hover:not(:disabled) {
+  border-color: rgba(169,145,255,.62) !important;
+  background: #342b52 !important;
+  color: #fff !important;
+}
+.community-custom-command-list .community-row-actions button:not(.danger):disabled {
+  opacity: .55;
+  cursor: wait;
+}
