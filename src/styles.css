@@ -899,3 +899,57 @@
   .community-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .community-tabs button { white-space:normal; text-align:center; }
 }
+
+
+/* Communauté — contrôles sombres cohérents avec le dashboard */
+.community-section .welcome-editor-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 9px 34px 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: 0;
+  background-color: #0d1220 !important;
+  color: #e8eaf5 !important;
+  color-scheme: dark;
+  font: 500 11px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.community-section .welcome-editor-field select:focus {
+  border-color: #9276ec99;
+  box-shadow: 0 0 0 3px rgba(146,118,236,.10);
+}
+.community-section .welcome-editor-field select option {
+  background: #171c2b;
+  color: #e8eaf5;
+}
+.community-section .community-row-actions button.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 7px 10px;
+  border: 1px solid rgba(248,113,113,.28) !important;
+  border-radius: 8px;
+  background: rgba(248,113,113,.10) !important;
+  color: #ffaaaa !important;
+  font: 600 10px 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.community-section .community-row-actions button.danger:hover {
+  border-color: rgba(248,113,113,.55) !important;
+  background: rgba(248,113,113,.18) !important;
+  color: #ffd0d0 !important;
+}
+.community-section .community-cancel-edit {
+  border: 1px solid rgba(148,163,184,.20) !important;
+  background: #171c2b !important;
+  color: #d6d9e8 !important;
+}
+.community-section .community-cancel-edit:hover {
+  border-color: rgba(146,118,236,.55) !important;
+  background: #25213a !important;
+  color: #eee9ff !important;
+}
