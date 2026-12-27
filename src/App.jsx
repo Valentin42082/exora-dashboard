@@ -34,6 +34,8 @@ export default function App() {
   const [communityState, setCommunityState] = useState({ loading: false, saving: false, error: "", success: "", tab: "birthdays", leaderboardSort: "level", birthdays: [], birthdayConfig: { channel_id: "", announcement_template: "🎂 Joyeux anniversaire <@{user_id}> (**{username}**) sur **{guild_name}** ! 🎉" }, channels: [], members: [], events: [], xpLeaders: [], activityLeaders: [] });
   const [customCommandsState, setCustomCommandsState] = useState({ loading: false, saving: false, error: "", success: "", prefix: "!", commands: [], variables: [] });
   const [customCommandForm, setCustomCommandForm] = useState({ id: "", name: "", response: "", enabled: true });
+  const [wordReactionsState, setWordReactionsState] = useState({ loading: false, saving: false, error: "", success: "", rules: [] });
+  const [wordReactionForm, setWordReactionForm] = useState({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
   const [eventEditingId, setEventEditingId] = useState("");
@@ -89,6 +91,7 @@ export default function App() {
   useEffect(() => {
     if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard"].includes(activePage)) loadCommunity();
     if (apiState.data && selectedGuild && activePage === "custom-commands") loadCustomCommands();
+    if (apiState.data && selectedGuild && activePage === "word-reactions") loadWordReactions();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -419,6 +422,71 @@ export default function App() {
       if (customCommandForm.id === command.id) setCustomCommandForm({ id: "", name: "", response: "", enabled: true });
     } catch (error) {
       setCustomCommandsState(current => ({ ...current, saving: false, error: error.message || "Impossible de supprimer la commande." }));
+    }
+  }
+
+
+  async function loadWordReactions() {
+    if (!selectedGuild) return;
+    setWordReactionsState(current => ({ ...current, loading: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/word-reactions", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des réactions de mots impossible.");
+      setWordReactionsState(current => ({ ...current, loading: false, rules: data.rules || [], error: "" }));
+    } catch (error) {
+      setWordReactionsState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger les règles." }));
+    }
+  }
+
+  async function submitWordReaction(event) {
+    event.preventDefault();
+    if (!selectedGuild || wordReactionsState.saving) return;
+    setWordReactionsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const editing = Boolean(wordReactionForm.id);
+      const url = "/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/word-reactions" + (editing ? "/" + encodeURIComponent(wordReactionForm.id) : "");
+      const response = await fetch(url, { method: editing ? "PATCH" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trigger: wordReactionForm.trigger, action: wordReactionForm.action, emoji: wordReactionForm.emoji, response: wordReactionForm.response, match_mode: wordReactionForm.match_mode, enabled: wordReactionForm.enabled }), cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la règle impossible.");
+      setWordReactionForm({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
+      await loadWordReactions();
+      setWordReactionsState(current => ({ ...current, saving: false, success: editing ? "Règle modifiée." : "Règle créée.", error: "" }));
+    } catch (error) {
+      setWordReactionsState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer la règle." }));
+    }
+  }
+
+  function editWordReaction(rule) {
+    setWordReactionForm({ id: rule.id, trigger: rule.trigger, action: rule.action, emoji: rule.emoji || "👀", response: rule.response || "", match_mode: rule.match_mode || "contains", enabled: rule.enabled });
+    setWordReactionsState(current => ({ ...current, error: "", success: "Modification de la règle « " + rule.trigger + " »." }));
+  }
+
+  async function toggleWordReaction(rule) {
+    if (!selectedGuild || wordReactionsState.saving) return;
+    setWordReactionsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/word-reactions/" + encodeURIComponent(rule.id), { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trigger: rule.trigger, action: rule.action, emoji: rule.emoji, response: rule.response, match_mode: rule.match_mode, enabled: !rule.enabled }), cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Modification impossible.");
+      await loadWordReactions();
+      setWordReactionsState(current => ({ ...current, saving: false, success: rule.enabled ? "Règle désactivée." : "Règle activée.", error: "" }));
+    } catch (error) {
+      setWordReactionsState(current => ({ ...current, saving: false, error: error.message || "Impossible de modifier la règle." }));
+    }
+  }
+
+  async function deleteWordReaction(rule) {
+    if (!selectedGuild || wordReactionsState.saving || !window.confirm("Supprimer la règle « " + rule.trigger + " » ?")) return;
+    setWordReactionsState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/word-reactions/" + encodeURIComponent(rule.id), { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Suppression impossible.");
+      setWordReactionsState(current => ({ ...current, saving: false, rules: current.rules.filter(item => item.id !== rule.id), success: "Règle supprimée.", error: "" }));
+      if (wordReactionForm.id === rule.id) setWordReactionForm({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
+    } catch (error) {
+      setWordReactionsState(current => ({ ...current, saving: false, error: error.message || "Impossible de supprimer la règle." }));
     }
   }
 
@@ -1381,13 +1449,32 @@ export default function App() {
           </div>
         </div>
       </section>}
-      {apiState.data && activePage === "word-reactions" && <section className="community-section">
-        <div className="section-heading"><div><h3>Réactions de mots</h3><p>Configure les réactions et réponses automatiques aux mots détectés.</p></div></div>
-        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
-        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
-        
+      {apiState.data && activePage === "word-reactions" && <section className="community-section word-reactions-page">
+        <div className="section-heading"><div><h3>Réactions de mots</h3><p>Déclenche automatiquement une réaction ou une réponse quand un mot ou une expression est détecté.</p></div><button type="button" className="community-refresh" onClick={loadWordReactions} disabled={wordReactionsState.loading}><RefreshCw size={15} className={wordReactionsState.loading ? "spin" : ""}/></button></div>
+        {wordReactionsState.error && <div className="auth-error" role="alert">{wordReactionsState.error}</div>}
+        {wordReactionsState.success && <div className="server-config-success"><Check size={15}/>{wordReactionsState.success}</div>}
         <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><MessageSquareText size={19}/></span><div><h4>Réactions de mots</h4><p>Déclenche automatiquement une réaction ou une réponse lorsqu'un membre écrit un mot ou une expression configurée.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Mot ou expression à détecter</li><li>Emoji, réaction ou réponse à envoyer</li><li>Correspondance exacte ou détection dans le message</li><li>Activation par serveur et exclusions de salons</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+          <div className="server-config-card community-wide">
+            <div className="server-config-card-heading"><span className="server-config-icon"><Plus size={19}/></span><div><h4>{wordReactionForm.id ? "Modifier une règle" : "Créer une règle"}</h4><p>Ajoute une réaction emoji ou une réponse dans le salon où le mot est détecté.</p></div></div>
+            <form className="moderation-form" onSubmit={submitWordReaction}>
+              <div className="word-reaction-form-grid">
+                <label className="setting-field"><span>Mot ou expression déclencheur</span><input value={wordReactionForm.trigger} maxLength={80} onChange={event => setWordReactionForm(current => ({ ...current, trigger: event.target.value }))} placeholder="Ex. : bonjour, gg, bonne nuit..." required/><small>La détection ne tient pas compte des majuscules.</small></label>
+                <label className="setting-field"><span>Mode de détection</span><select value={wordReactionForm.match_mode} onChange={event => setWordReactionForm(current => ({ ...current, match_mode: event.target.value }))}><option value="contains">Dans le message (mot entier)</option><option value="exact">Message exactement égal</option></select></label>
+                <label className="setting-field"><span>Action à effectuer</span><select value={wordReactionForm.action} onChange={event => setWordReactionForm(current => ({ ...current, action: event.target.value }))}><option value="reaction">Ajouter une réaction emoji</option><option value="response">Envoyer une réponse</option></select></label>
+                {wordReactionForm.action === "reaction" ? <label className="setting-field"><span>Emoji Discord</span><input value={wordReactionForm.emoji} maxLength={100} onChange={event => setWordReactionForm(current => ({ ...current, emoji: event.target.value }))} placeholder="👀 ou :nom_emoji:" required/><small>Emoji Unicode ou emoji personnalisé accessible à Exora.</small></label> : <label className="setting-field word-reaction-response"><span>Réponse automatique</span><textarea rows={3} maxLength={2000} value={wordReactionForm.response} onChange={event => setWordReactionForm(current => ({ ...current, response: event.target.value }))} placeholder="Salut {mention} ! 👋" required/><small>Variables : {"{user}"}, {"{mention}"}, {"{server}"}, {"{channel}"} — 2000 caractères maximum.</small></label>}
+              </div>
+              <label className="setting-check"><input type="checkbox" checked={wordReactionForm.enabled} onChange={event => setWordReactionForm(current => ({ ...current, enabled: event.target.checked }))}/><span>Activer cette règle immédiatement</span></label>
+              <div className="moderation-save-row"><span className="moderation-feedback">{wordReactionForm.id ? "Les modifications remplaceront la règle actuelle." : "La règle sera active sur ce serveur."}</span><button className="moderation-save-button" type="submit" disabled={wordReactionsState.saving || !wordReactionForm.trigger.trim() || (wordReactionForm.action === "reaction" ? !wordReactionForm.emoji.trim() : !wordReactionForm.response.trim())}>{wordReactionsState.saving ? "Enregistrement..." : wordReactionForm.id ? "Enregistrer" : "Créer la règle"} <ArrowRight size={15}/></button></div>
+              {wordReactionForm.id && <button className="community-cancel-edit" type="button" onClick={() => setWordReactionForm({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true })}>Annuler la modification</button>}
+            </form>
+          </div>
+          <div className="server-config-card community-wide">
+            <div className="section-heading"><div><h4>Règles configurées</h4><p>{wordReactionsState.rules.length} règle{wordReactionsState.rules.length > 1 ? "s" : ""} enregistrée{wordReactionsState.rules.length > 1 ? "s" : ""} sur ce serveur.</p></div></div>
+            {wordReactionsState.loading && !wordReactionsState.rules.length ? <div className="custom-roles-empty">Chargement des règles...</div> : wordReactionsState.rules.length ? <div className="custom-roles-list word-reaction-list">
+              {wordReactionsState.rules.map(rule => <div className="custom-role-row word-reaction-row" key={rule.id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{rule.trigger}</strong><small>{rule.action === "reaction" ? "Réaction : " + rule.emoji : "Réponse : " + rule.response} · {rule.match_mode === "exact" ? "Message exact" : "Mot entier dans le message"}</small></span><span className={rule.enabled ? "enabled-label" : "disabled-label"}>{rule.enabled ? "Activée" : "Désactivée"}</span><div className="community-row-actions"><button type="button" onClick={() => editWordReaction(rule)} disabled={wordReactionsState.saving}>Modifier</button><button type="button" onClick={() => toggleWordReaction(rule)} disabled={wordReactionsState.saving}>{rule.enabled ? "Désactiver" : "Activer"}</button><button type="button" className="danger" onClick={() => deleteWordReaction(rule)} disabled={wordReactionsState.saving}>Supprimer</button></div></div>)}
+            </div> : <div className="custom-roles-empty"><MessageSquareText size={22}/><strong>Aucune règle configurée</strong><span>Crée ta première réaction de mot ci-dessus.</span></div>}
+          </div>
+          <div className="community-feature-preview community-wide"><strong>À savoir</strong><ul><li>Les mots sont détectés sans distinction entre majuscules et minuscules.</li><li>Le mode « mot entier » évite de déclencher une règle sur un mot plus long qui contient les mêmes lettres.</li><li>Pour les réponses automatiques, les mentions de membres sont autorisées, mais les mentions globales et de rôles sont bloquées.</li><li>Exora traite jusqu'à cinq règles correspondantes par message pour éviter les réactions en chaîne.</li></ul></div>
         </div>
       </section>}
       {apiState.data && activePage === "starboards" && <section className="community-section">
