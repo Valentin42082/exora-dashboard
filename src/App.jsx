@@ -35,6 +35,7 @@ export default function App() {
   const [customCommandsState, setCustomCommandsState] = useState({ loading: false, saving: false, error: "", success: "", prefix: "!", commands: [], variables: [] });
   const [customCommandForm, setCustomCommandForm] = useState({ id: "", name: "", response: "", enabled: true });
   const [wordReactionsState, setWordReactionsState] = useState({ loading: false, saving: false, error: "", success: "", rules: [] });
+  const [starboardState, setStarboardState] = useState({ loading: false, saving: false, error: "", success: "", config: { enabled: false, channel_id: "", emoji: "⭐", threshold: 3, ignored_channel_ids: [] }, recent: [] });
   const [wordReactionForm, setWordReactionForm] = useState({ id: "", trigger: "", action: "reaction", emoji: "👀", response: "", match_mode: "contains", enabled: true });
   const [birthdayForm, setBirthdayForm] = useState({ user_id: "", birth_date: "" });
   const [eventForm, setEventForm] = useState({ name: "", description: "", location: "", start_time: "", end_time: "" });
@@ -92,6 +93,7 @@ export default function App() {
     if (apiState.data && selectedGuild && ["birthdays", "events", "leaderboard"].includes(activePage)) loadCommunity();
     if (apiState.data && selectedGuild && activePage === "custom-commands") loadCustomCommands();
     if (apiState.data && selectedGuild && activePage === "word-reactions") loadWordReactions();
+    if (apiState.data && selectedGuild && activePage === "starboards") loadStarboards();
   }, [activePage, selectedGuild?.id, apiState.data]);
 
   useEffect(() => {
@@ -425,6 +427,40 @@ export default function App() {
     }
   }
 
+
+  async function loadStarboards() {
+    if (!selectedGuild) return;
+    setStarboardState(current => ({ ...current, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/starboards", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement du Starboard impossible.");
+      setStarboardState(current => ({ ...current, loading: false, error: "", config: { enabled: false, channel_id: "", emoji: "⭐", threshold: 3, ignored_channel_ids: [], ...(data.config || {}) }, recent: data.recent || [] }));
+    } catch (error) {
+      setStarboardState(current => ({ ...current, loading: false, error: error.message || "Impossible de charger le Starboard." }));
+    }
+  }
+
+  async function saveStarboardConfig(event) {
+    event.preventDefault();
+    if (!selectedGuild || starboardState.saving) return;
+    setStarboardState(current => ({ ...current, saving: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/starboards", {
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(starboardState.config),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement du Starboard impossible.");
+      setStarboardState(current => ({ ...current, saving: false, error: "", success: "Configuration du Starboard enregistrée.", config: { ...current.config, ...(data.config || {}) } }));
+      await loadStarboards();
+      setStarboardState(current => ({ ...current, success: "Configuration du Starboard enregistrée." }));
+    } catch (error) {
+      setStarboardState(current => ({ ...current, saving: false, error: error.message || "Impossible d'enregistrer le Starboard." }));
+    }
+  }
 
   async function loadWordReactions() {
     if (!selectedGuild) return;
@@ -1477,13 +1513,31 @@ export default function App() {
           <div className="community-feature-preview community-wide"><strong>À savoir</strong><ul><li>Les mots sont détectés sans distinction entre majuscules et minuscules.</li><li>Le mode « mot entier » évite de déclencher une règle sur un mot plus long qui contient les mêmes lettres.</li><li>Pour les réponses automatiques, les mentions de membres sont autorisées, mais les mentions globales et de rôles sont bloquées.</li><li>Exora traite jusqu'à cinq règles correspondantes par message pour éviter les réactions en chaîne.</li></ul></div>
         </div>
       </section>}
-      {apiState.data && activePage === "starboards" && <section className="community-section">
-        <div className="section-heading"><div><h3>Starboards</h3><p>Mets en avant les meilleurs messages de ton serveur grâce aux réactions.</p></div></div>
-        {communityState.error && <div className="auth-error" role="alert">{communityState.error}</div>}
-        {communityState.success && <div className="server-config-success"><Check size={15}/>{communityState.success}</div>}
-        
+      {apiState.data && activePage === "starboards" && <section className="community-section starboards-page">
+        <div className="section-heading"><div><h3>Starboards</h3><p>Mets automatiquement en avant les meilleurs messages du serveur grâce aux réactions des membres.</p></div><button type="button" className="community-refresh" onClick={loadStarboards} disabled={starboardState.loading} title="Actualiser le Starboard" aria-label="Actualiser le Starboard"><RefreshCw size={15} className={starboardState.loading ? "spin" : ""}/></button></div>
+        {starboardState.error && <div className="auth-error" role="alert">{starboardState.error}</div>}
+        {starboardState.success && <div className="server-config-success"><Check size={15}/>{starboardState.success}</div>}
         <div className="community-grid">
-          <div className="server-config-card community-wide community-coming-soon"><div className="server-config-card-heading"><span className="server-config-icon"><Star size={19}/></span><div><h4>Starboards</h4><p>Met en avant les meilleurs messages du serveur dans un ou plusieurs salons dédiés grâce aux réactions des membres.</p></div></div><div className="community-feature-preview"><strong>Ce qui sera configurable</strong><ul><li>Salon de destination du starboard</li><li>Emoji utilisé pour voter et seuil minimum de réactions</li><li>Salons inclus ou exclus</li><li>Gestion des messages mis en avant et mise à jour automatique des votes</li></ul></div><span className="community-feature-status">Espace réservé — configuration à développer</span></div>
+          <form className="server-config-card starboard-config-card" onSubmit={saveStarboardConfig}>
+            <div className="server-config-card-heading"><span className="server-config-icon"><Star size={19}/></span><div><h4>Configuration du Starboard</h4><p>Définis où les messages populaires seront publiés et les conditions pour les sélectionner.</p></div></div>
+            <label className="setting-check starboard-enabled"><input type="checkbox" checked={Boolean(starboardState.config.enabled)} onChange={event => setStarboardState(current => ({ ...current, config: { ...current.config, enabled: event.target.checked } }))}/><span>Activer le Starboard sur ce serveur</span></label>
+            <div className="starboard-form-grid">
+              <label className="welcome-editor-field"><span>Salon de destination</span><select required value={starboardState.config.channel_id || ""} onChange={event => setStarboardState(current => ({ ...current, config: { ...current.config, channel_id: event.target.value } }))}><option value="">Choisir un salon…</option>{(apiState.data.channels || []).filter(channel => channel.type === "text" || channel.type === "public_thread" || channel.type === "news").map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select><small>Exora publiera les messages sélectionnés dans ce salon.</small></label>
+              <label className="welcome-editor-field"><span>Emoji de vote</span><input value={starboardState.config.emoji || ""} maxLength={100} onChange={event => setStarboardState(current => ({ ...current, config: { ...current.config, emoji: event.target.value } }))} placeholder="⭐" required/><small>Emoji Unicode ou emoji personnalisé accessible au bot.</small></label>
+              <label className="welcome-editor-field"><span>Seuil minimum</span><input type="number" min="1" max="50" value={starboardState.config.threshold} onChange={event => setStarboardState(current => ({ ...current, config: { ...current.config, threshold: Number(event.target.value) } }))} required/><small>Nombre de réactions nécessaires pour publier un message.</small></label>
+              <label className="welcome-editor-field starboard-excluded"><span>Salons ignorés</span><select multiple size={5} value={(starboardState.config.ignored_channel_ids || []).map(String)} onChange={event => setStarboardState(current => ({ ...current, config: { ...current.config, ignored_channel_ids: Array.from(event.target.selectedOptions, option => option.value) } }))}>{(apiState.data.channels || []).filter(channel => channel.type === "text" || channel.type === "news").map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select><small>Maintiens Ctrl (ou Cmd sur Mac) pour sélectionner plusieurs salons. Tous les autres salons sont surveillés.</small></label>
+            </div>
+            <div className="moderation-save-row"><span className="moderation-feedback">Le Starboard est indépendant pour chaque serveur.</span><button className="moderation-save-button" type="submit" disabled={starboardState.saving || (starboardState.config.enabled && !starboardState.config.channel_id)}>{starboardState.saving ? "Enregistrement…" : "Enregistrer la configuration"} <ArrowRight size={15}/></button></div>
+          </form>
+          <div className="server-config-card community-wide">
+            <div className="server-config-card-heading"><span className="server-config-icon"><Sparkles size={19}/></span><div><h4>Fonctionnement</h4><p>Comment les messages sont sélectionnés et publiés.</p></div></div>
+            <div className="community-feature-preview"><ul><li>Chaque réaction avec l'emoji choisi compte comme un vote.</li><li>Un message est publié dès qu'il atteint le seuil configuré.</li><li>Le compteur est actualisé quand les membres ajoutent ou retirent leur réaction.</li><li>Si le nombre de votes repasse sous le seuil, le message est retiré du Starboard.</li><li>Les messages du salon Starboard et des salons ignorés ne sont pas pris en compte.</li></ul></div>
+            <div className="community-feature-status">{starboardState.config.enabled ? "Starboard activé (après enregistrement)" : "Starboard désactivé"}</div>
+          </div>
+          <div className="server-config-card community-wide">
+            <div className="server-config-card-heading"><span className="server-config-icon">⭐</span><div><h4>Derniers messages mis en avant</h4><p>{starboardState.recent.length} message(s) récemment publié(s) ou actualisé(s).</p></div></div>
+            {starboardState.loading && !starboardState.recent.length ? <div className="custom-roles-empty">Chargement du Starboard…</div> : starboardState.recent.length ? <div className="custom-roles-list starboard-recent-list">{starboardState.recent.map(item => <div className="custom-role-row" key={item.source_message_id}><span className="custom-role-dot"/><span className="custom-role-info"><strong>{item.reaction_count} vote(s) · Salon {item.source_channel_id}</strong><small>Mis à jour le {new Date(item.updated_at * 1000).toLocaleString("fr-FR")}</small></span><div className="community-row-actions"><a href={item.jump_url} target="_blank" rel="noreferrer">Voir le message d'origine</a></div></div>)}</div> : <div className="custom-roles-empty"><Star size={22}/><strong>Aucun message mis en avant</strong><span>Les messages apparaîtront ici lorsqu'ils atteindront le seuil de réactions.</span></div>}
+          </div>
         </div>
       </section>}
       {apiState.data && activePage === "members" && <section className="members-section">
