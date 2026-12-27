@@ -1205,6 +1205,13 @@
 }
 .social-server-settings select:focus { border-color:rgba(146,118,236,.75); box-shadow:0 0 0 3px rgba(146,118,236,.1); }
 .social-server-settings select:disabled { opacity:.5; cursor:not-allowed; }
+.social-server-settings textarea {
+  width:100%; min-height:92px; padding:9px 10px; resize:vertical; border:1px solid rgba(148,163,184,.2);
+  border-radius:8px; outline:0; background:#0f121e; color:#f1f3fb; font:500 11px/1.55 'DM Sans',sans-serif;
+}
+.social-server-settings textarea:focus { border-color:rgba(146,118,236,.75); box-shadow:0 0 0 3px rgba(146,118,236,.1); }
+.social-server-settings textarea:disabled { opacity:.5; cursor:not-allowed; }
+.social-template-help { display:block; margin-top:-6px; color:#8f9ab0; font-size:9px; line-height:1.5; }
 .social-server-settings .setting-check { display:flex; align-items:center; gap:8px; color:#aeb8cc; font-size:10px; }
 .social-server-settings .setting-check input { accent-color:#9276ec; }
 .social-save-button { align-self:flex-start; min-width:105px; }
