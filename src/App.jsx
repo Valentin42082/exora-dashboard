@@ -1367,7 +1367,7 @@ export default function App() {
           </div>
           <div className="server-config-card community-wide">
             <div className="section-heading"><div><h4>Commandes configurées</h4><p>{customCommandsState.commands.length} commande{customCommandsState.commands.length > 1 ? "s" : ""} enregistrée{customCommandsState.commands.length > 1 ? "s" : ""} sur ce serveur.</p></div></div>
-            {customCommandsState.loading && !customCommandsState.commands.length ? <div className="custom-roles-empty">Chargement des commandes...</div> : customCommandsState.commands.length ? <div className="custom-roles-list">
+            {customCommandsState.loading && !customCommandsState.commands.length ? <div className="custom-roles-empty">Chargement des commandes...</div> : customCommandsState.commands.length ? <div className="custom-roles-list community-custom-command-list">
               {customCommandsState.commands.map(command => <div className="custom-role-row" key={command.id}>
                 <span className="custom-role-dot"/><span className="custom-role-info"><strong>{customCommandsState.prefix}{command.name}</strong><small>{command.response}</small></span>
                 <span className={command.enabled ? "enabled-label" : "disabled-label"}>{command.enabled ? "Activée" : "Désactivée"}</span>
