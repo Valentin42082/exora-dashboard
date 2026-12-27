@@ -1025,3 +1025,91 @@
   opacity: .55;
   cursor: wait;
 }
+
+
+/* Réactions de mots — formulaire, liste et boutons */
+.word-reaction-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.word-reactions-page .setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.word-reactions-page .setting-field > span {
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 650;
+}
+.word-reactions-page .setting-field input,
+.word-reactions-page .setting-field select,
+.word-reactions-page .setting-field textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: 9px;
+  outline: 0;
+  background: #0f121e !important;
+  color: #f1f3fb !important;
+  color-scheme: dark;
+  font: 500 12px 'DM Sans', sans-serif;
+}
+.word-reactions-page .setting-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.word-reactions-page .setting-field select option {
+  background: #171827;
+  color: #fff;
+}
+.word-reactions-page .setting-field input:focus,
+.word-reactions-page .setting-field select:focus,
+.word-reactions-page .setting-field textarea:focus {
+  border-color: rgba(146,118,236,.75);
+  box-shadow: 0 0 0 3px rgba(146,118,236,.1);
+}
+.word-reactions-page .setting-field small {
+  color: #8993aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.word-reaction-response { grid-column: 1 / -1; }
+.word-reaction-row { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.word-reaction-row .custom-role-info { flex: 1 1 240px; min-width: 180px; }
+.word-reaction-row .custom-role-info small {
+  display: block;
+  max-width: 100%;
+  max-height: 5.2em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.word-reaction-row .community-row-actions { flex-wrap: wrap; justify-content: flex-end; }
+.word-reactions-page .community-row-actions button:not(.danger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid rgba(146,118,236,.30) !important;
+  border-radius: 8px;
+  background: #24213a !important;
+  color: #d8ccff !important;
+  font: 600 10px 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.word-reactions-page .community-row-actions button:not(.danger):hover:not(:disabled) {
+  border-color: rgba(169,145,255,.62) !important;
+  background: #342b52 !important;
+  color: #fff !important;
+}
+@media(max-width:700px) {
+  .word-reaction-form-grid { grid-template-columns: 1fr; }
+  .word-reaction-response { grid-column: auto; }
+}
