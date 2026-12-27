@@ -1554,7 +1554,7 @@ export default function App() {
 
       {apiState.data && activePage === "social" && <section className="community-section social-page">
         <div className="section-heading">
-          <div><h3>Réseaux sociaux</h3><p>Connecte tes comptes personnels pour publier automatiquement tes nouveautés dans les salons Discord.</p></div>
+          <div><h3>Réseaux sociaux</h3><p>Connecte tes comptes personnels et choisis le salon Discord associé à chaque réseau.</p></div>
           <button type="button" className="community-refresh" onClick={loadSocial} disabled={socialState.loading}><RefreshCw size={15} className={socialState.loading ? "spin" : ""}/></button>
         </div>
         {socialState.error && <div className="auth-error" role="alert">{socialState.error}</div>}
@@ -1563,9 +1563,9 @@ export default function App() {
         {!socialState.moduleEnabled && <div className="social-module-warning">Le module <strong>Notifications sociales</strong> est désactivé. Active-le dans l'onglet Modules pour permettre les annonces.</div>}
         <div className="social-provider-grid">
           {[
-            { id: "youtube", name: "YouTube", mark: "▶", color: "youtube", detail: "Nouvelles vidéos de ta chaîne" },
-            { id: "twitch", name: "Twitch", mark: "▣", color: "twitch", detail: "Alertes lorsque ta chaîne passe en live" },
-            { id: "reddit", name: "Reddit", mark: "◉", color: "reddit", detail: "Nouveaux posts de ton compte" },
+            { id: "youtube", name: "YouTube", mark: "▶", color: "youtube", detail: "Vidéos de ta chaîne" },
+            { id: "twitch", name: "Twitch", mark: "▣", color: "twitch", detail: "Statut de ta chaîne Twitch" },
+            { id: "reddit", name: "Reddit", mark: "◉", color: "reddit", detail: "Publications de ton compte Reddit" },
           ].map(provider => {
             const account = socialState.accounts[provider.id] || {};
             const setting = socialState.settings[provider.id] || {};
@@ -1595,7 +1595,7 @@ export default function App() {
             </article>;
           })}
         </div>
-        <div className="community-feature-preview social-explainer"><strong>Comment ça fonctionne ?</strong><ul><li>Tu autorises YouTube, Twitch ou Reddit depuis ton propre compte.</li><li>Exora associe ce compte uniquement à ton identifiant Discord.</li><li>Tu choisis ensuite le salon de ton serveur où publier les notifications.</li><li>Les comptes et jetons d'autres utilisateurs ne sont jamais affichés dans ton espace.</li></ul></div>
+        <div className="community-feature-preview social-explainer"><strong>Comment ça fonctionne ?</strong><ul><li>Tu autorises YouTube, Twitch ou Reddit depuis ton propre compte.</li><li>Exora associe ce compte uniquement à ton identifiant Discord.</li><li>Tu choisis le salon de ton serveur auquel associer chaque réseau.</li><li>Les comptes et jetons d'autres utilisateurs ne sont jamais affichés dans ton espace. Les notifications automatiques seront activées dans l'étape d'intégration des plateformes.</li></ul></div>
       </section>}
 
       {apiState.data && activePage === "members" && <section className="members-section">
