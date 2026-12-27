@@ -502,7 +502,7 @@ export default function App() {
     try {
       const response = await fetch("/api/exora/guild/" + encodeURIComponent(selectedGuild.id) + "/social", {
         method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, enabled: draft.enabled !== false, channel_id: draft.channel_id || "" }), cache: "no-store"
+        body: JSON.stringify({ provider, enabled: draft.enabled === true, channel_id: draft.channel_id || "" }), cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Enregistrement de la configuration impossible.");
@@ -1589,8 +1589,8 @@ export default function App() {
                     {socialState.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
                   </select>
                 </label>
-                <label className="setting-check"><input type="checkbox" checked={setting.enabled !== false} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "enabled", event.target.checked)}/><span>Activer les notifications sur ce serveur</span></label>
-                <button type="button" className="social-save-button" onClick={() => saveSocialSetting(provider.id)} disabled={!account.connected || busy || (setting.enabled !== false && !setting.channel_id)}>{busy ? "Enregistrement..." : "Enregistrer"}</button>
+                <label className="setting-check"><input type="checkbox" checked={setting.enabled === true} disabled={!account.connected} onChange={event => updateSocialDraft(provider.id, "enabled", event.target.checked)}/><span>Activer les notifications sur ce serveur</span></label>
+                <button type="button" className="social-save-button" onClick={() => saveSocialSetting(provider.id)} disabled={!account.connected || busy || (setting.enabled === true && !setting.channel_id)}>{busy ? "Enregistrement..." : "Enregistrer"}</button>
               </div>
             </article>;
           })}
