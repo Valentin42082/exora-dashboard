@@ -1984,3 +1984,241 @@
   .policy-content h2 { font-size:17px; }
   .policy-content p { font-size:12px; }
 }
+
+
+/* Page publique : registre des commandes Exora */
+.commands-page {
+  min-height:100vh;
+  overflow-x:clip;
+  color:#f4f2ff;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(112,86,220,.16),transparent 42%),
+    #080b14;
+}
+.commands-header {
+  position:sticky;
+  top:0;
+  z-index:100;
+  height:82px;
+  padding:0 clamp(20px,5vw,76px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:rgba(8,11,20,.88);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(173,164,230,.13);
+}
+.commands-hero {
+  max-width:1100px;
+  margin:0 auto;
+  padding:88px 32px 48px;
+  text-align:center;
+}
+.commands-eyebrow {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#b6a4ff;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+.commands-hero h1 {
+  margin:20px 0 15px;
+  color:#fff;
+  font:700 clamp(40px,6.5vw,68px)/1.06 'Space Grotesk',sans-serif;
+  letter-spacing:-2.8px;
+}
+.commands-hero h1 em { color:#ad98ff; font-style:normal; }
+.commands-hero>p {
+  max-width:620px;
+  margin:0 auto;
+  color:#a4abc2;
+  font-size:14px;
+  line-height:1.85;
+}
+.commands-stats {
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:35px;
+}
+.commands-stats>div {
+  min-width:150px;
+  padding:15px 20px;
+  border:1px solid rgba(173,164,230,.13);
+  border-radius:13px;
+  background:rgba(255,255,255,.025);
+}
+.commands-stats strong {
+  display:block;
+  color:#fff;
+  font:700 22px 'Space Grotesk',sans-serif;
+}
+.commands-stats span { color:#8992ad; font-size:10px; }
+.commands-browser {
+  width:min(1120px,calc(100% - 48px));
+  margin:0 auto 92px;
+}
+.commands-toolbar {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-bottom:17px;
+}
+.commands-search-wrap {
+  min-width:0;
+  flex:1;
+  height:48px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:0 15px;
+  border:1px solid rgba(173,164,230,.17);
+  border-radius:12px;
+  background:rgba(17,21,37,.9);
+  color:#a994ff;
+}
+.commands-search-wrap input {
+  width:100%;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#f4f2ff;
+  font:500 13px 'Inter',sans-serif;
+}
+.commands-search-wrap input::placeholder { color:#6f7894; }
+.commands-result-count { color:#8d96b0; font-size:11px; white-space:nowrap; }
+.commands-filters {
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding:2px 0 14px;
+  margin-bottom:12px;
+  scrollbar-width:thin;
+}
+.commands-filters button {
+  flex:0 0 auto;
+  padding:8px 12px;
+  border:1px solid rgba(173,164,230,.13);
+  border-radius:999px;
+  background:rgba(255,255,255,.025);
+  color:#aab1c8;
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.commands-filters button:hover { border-color:rgba(173,164,230,.38); color:#fff; }
+.commands-filters button.active {
+  border-color:rgba(164,139,255,.55);
+  background:rgba(143,115,255,.17);
+  color:#e4dcff;
+}
+.commands-category-list { display:grid; gap:18px; }
+.commands-category {
+  overflow:hidden;
+  border:1px solid rgba(173,164,230,.13);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(18,23,41,.9),rgba(12,16,29,.94));
+}
+.commands-category-heading {
+  min-height:59px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 20px;
+  border-bottom:1px solid rgba(173,164,230,.12);
+}
+.commands-category-heading h2 {
+  margin:0;
+  color:#f4f2ff;
+  font:650 15px 'Space Grotesk',sans-serif;
+}
+.commands-category-heading>span { color:#7e89a6; font-size:10px; }
+.commands-items { padding:0 20px; }
+.commands-item {
+  min-height:68px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  padding:13px 0;
+  border-bottom:1px solid rgba(173,164,230,.08);
+}
+.commands-item:last-child { border-bottom:0; }
+.commands-item-main { min-width:0; }
+.commands-item-title {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+}
+.commands-item-title code {
+  color:#c8baff;
+  font:700 12px 'JetBrains Mono',monospace;
+}
+.commands-args { color:#77829e; font:500 10px 'JetBrains Mono',monospace; }
+.commands-item p {
+  margin:6px 0 0;
+  color:#9da6c0;
+  font-size:11px;
+  line-height:1.55;
+}
+.commands-restricted {
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:6px 8px;
+  border:1px solid rgba(241,183,91,.18);
+  border-radius:999px;
+  background:rgba(241,183,91,.07);
+  color:#e9c27f;
+  font-size:9px;
+  font-weight:700;
+}
+.commands-empty {
+  padding:40px 20px;
+  border:1px solid rgba(173,164,230,.13);
+  border-radius:14px;
+  color:#9da6c0;
+  text-align:center;
+  font-size:13px;
+}
+.commands-footnote {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:24px 0 0;
+  color:#78829d;
+  font-size:10px;
+  text-align:center;
+}
+.commands-footnote svg { color:#a994ff; flex:0 0 auto; }
+.commands-footer { margin-top:0; }
+@media(max-width:700px) {
+  .commands-header { height:70px; padding:0 18px; }
+  .commands-header .landing-brand { font-size:22px; }
+  .commands-hero { padding:65px 22px 35px; }
+  .commands-hero h1 { letter-spacing:-1.8px; }
+  .commands-hero>p { font-size:12px; }
+  .commands-stats { gap:7px; margin-top:26px; }
+  .commands-stats>div { min-width:0; flex:1; padding:12px 8px; }
+  .commands-stats strong { font-size:18px; }
+  .commands-stats span { font-size:9px; }
+  .commands-browser { width:calc(100% - 28px); margin-bottom:60px; }
+  .commands-toolbar { gap:9px; }
+  .commands-search-wrap { height:44px; padding:0 11px; }
+  .commands-search-wrap input { font-size:11px; }
+  .commands-result-count { font-size:9px; }
+  .commands-category-heading { min-height:52px; padding:0 14px; }
+  .commands-items { padding:0 14px; }
+  .commands-item { align-items:flex-start; gap:8px; }
+  .commands-item p { font-size:10px; }
+  .commands-restricted { font-size:8px; padding:5px 6px; }
+  .commands-footnote { align-items:flex-start; font-size:9px; line-height:1.6; }
+}
