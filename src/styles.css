@@ -1646,3 +1646,19 @@
   border-radius:32px;
   box-shadow:0 12px 42px rgba(0,0,0,.24);
 }
+
+/* Barre de navigation persistante sur la présentation */
+.landing-page {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(8, 11, 20, .88);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom-color: rgba(173, 164, 230, .16);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
+}
