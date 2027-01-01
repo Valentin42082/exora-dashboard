@@ -2639,6 +2639,25 @@ export default function App() {
 function LandingPage() {
   const login = () => { window.location.href = "/dashboard"; };
   const invite = "/api/bot/invite";
+
+  useEffect(() => {
+    const targets = document.querySelectorAll(".landing-reveal");
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach(target => target.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.16, rootMargin: "0px 0px -35px 0px" });
+    targets.forEach(target => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
   return <main className="landing-page">
     <header className="landing-header">
       <a className="landing-brand" href="/" aria-label="Exora, accueil"><span className="landing-brand-mark"><Bot size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
@@ -2661,15 +2680,30 @@ function LandingPage() {
       </div>
     </section>
     <section className="landing-features">
-      <div className="landing-section-heading"><span>TOUT AU MÊME ENDROIT</span><h2>Plus de possibilités.<br/><em>Moins de complications.</em></h2><p>Les outils essentiels pour faire vivre et protéger ta communauté.</p></div>
-      <div className="landing-feature-grid">
-        <article className="landing-feature-card feature-purple"><div><ShieldCheck size={24}/></div><h3>Modération & sécurité</h3><p>Garde un espace sain grâce aux outils de modération et aux protections automatiques.</p><span className="feature-art-shield"><ShieldCheck size={92}/></span></article>
-        <article className="landing-feature-card feature-blue"><div><Users size={24}/></div><h3>Une communauté active</h3><p>Fais participer tes membres avec les niveaux, événements, anniversaires et classements.</p><span className="feature-art-users"><Users size={94}/></span></article>
-        <article className="landing-feature-card feature-pink"><div><MessageSquare size={24}/></div><h3>Des outils personnalisés</h3><p>Configure tes commandes, tes réactions et tes espaces d'échange selon ton serveur.</p><span className="feature-art-chat"><MessageSquare size={90}/></span></article>
-        <article className="landing-feature-card feature-gold"><div><Sparkles size={24}/></div><h3>Une gestion simplifiée</h3><p>Retrouve tes réglages et tes statistiques dans un dashboard clair et centralisé.</p><span className="feature-art-spark"><Sparkles size={96}/></span></article>
+      <div className="landing-section-heading landing-reveal"><span>TOUT AU MÊME ENDROIT</span><h2>Plus de possibilités.<br/><em>Moins de complications.</em></h2><p>Les outils essentiels pour faire vivre et protéger ta communauté.</p></div>
+      <div className="landing-feature-list">
+        <article className="landing-feature-row landing-reveal">
+          <div className="landing-feature-name"><span className="feature-icon feature-purple"><ShieldCheck size={27}/></span><h3>Modération<br/>&amp; sécurité</h3></div>
+          <div className="landing-feature-arrow"><ArrowRight size={22}/></div>
+          <p>Garde un espace sain grâce aux outils de modération et aux protections automatiques.</p>
+        </article>
+        <article className="landing-feature-row reverse landing-reveal">
+          <p>Fais participer tes membres avec les niveaux, événements, anniversaires et classements.</p>
+          <div className="landing-feature-arrow"><ArrowRight size={22}/></div>
+          <div className="landing-feature-name"><span className="feature-icon feature-blue"><Users size={27}/></span><h3>Une communauté<br/>active</h3></div>
+        </article>
+        <article className="landing-feature-row landing-reveal">
+          <div className="landing-feature-name"><span className="feature-icon feature-pink"><MessageSquare size={27}/></span><h3>Des outils<br/>personnalisés</h3></div>
+          <div className="landing-feature-arrow"><ArrowRight size={22}/></div>
+          <p>Crée tes commandes, configure tes réactions et adapte Exora à ton serveur.</p>
+        </article>
+        <article className="landing-feature-row reverse landing-reveal">
+          <p>Retrouve tes réglages et tes statistiques dans un dashboard clair et centralisé.</p>
+          <div className="landing-feature-arrow"><ArrowRight size={22}/></div>
+          <div className="landing-feature-name"><span className="feature-icon feature-gold"><Sparkles size={27}/></span><h3>Une gestion<br/>simplifiée</h3></div>
+        </article>
       </div>
     </section>
-    <section className="landing-cta"><div className="landing-cta-orb"><Bot size={42}/></div><div><span>PRÊT À PASSER À LA SUITE ?</span><h2>Fais une place à Exora<br/>sur ton serveur.</h2><p>Quelques clics suffisent pour commencer.</p></div><a className="landing-invite landing-primary" href={invite} target="_blank" rel="noreferrer">Ajouter Exora <ArrowRight size={17}/></a></section>
     <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><Bot size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
