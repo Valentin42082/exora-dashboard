@@ -97,7 +97,8 @@ export default function App() {
       .then(response => response.json().then(data => ({ response, data })))
       .then(({ data }) => {
         if (cancelled) return;
-        setCreatorState(current => ({ ...current, loading: false, isCreator: !!data.is_creator, totpEnabled: !!data.totp_enabled }));
+        setCreatorState(current => ({ ...current, loading: false, isCreator: !!data.is_creator, totpEnabled: !!data.totp_enabled, unlocked: !!data.unlocked, lastActivity: Date.now() }));
+        if (data.is_creator && data.unlocked) loadCreatorOverview();
       })
       .catch(() => { if (!cancelled) setCreatorState(current => ({ ...current, loading: false })); });
     return () => { cancelled = true; };
@@ -320,6 +321,14 @@ export default function App() {
     setApiState({ loading: false, error: "", data: null });
     setActivePage("creator");
     window.history.pushState({}, "", "/createur");
+  }
+  function openCreatorServer(server) {
+    const guild = { id: String(server.id), name: server.name, icon: server.icon || null, owner: true };
+    setSelectedGuild(guild);
+    setActivePage("overview");
+    setApiState({ loading: false, error: "", data: null });
+    setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
+    window.history.pushState({}, "", "/serveur/" + encodeURIComponent(guild.id));
   }
 
   async function loadMembers(options = {}) {
