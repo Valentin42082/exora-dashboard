@@ -140,12 +140,23 @@ export default function App() {
     ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.addEventListener(name, markActivity, { passive: true }));
     const heartbeat = window.setInterval(async () => {
       if (Date.now() - creatorState.lastActivity >= 30 * 60 * 1000) {
+        try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin" }); } catch {}
         setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session verrouillée après 30 minutes sans activité." }));
+        setSelectedGuild(null);
+        setApiState({ loading: false, error: "", data: null });
+        setActivePage("creator");
+        window.history.replaceState({}, "", "/createur");
         return;
       }
       try {
         const response = await fetch("/api/exora/creator/security/heartbeat", { method: "POST", credentials: "same-origin", cache: "no-store" });
-        if (response.status === 401) setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session expirée. Vérifie à nouveau ton identité." }));
+        if (response.status === 401) {
+          setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session expirée. Vérifie à nouveau ton identité." }));
+          setSelectedGuild(null);
+          setApiState({ loading: false, error: "", data: null });
+          setActivePage("creator");
+          window.history.replaceState({}, "", "/createur");
+        }
       } catch {}
     }, 60 * 1000);
     return () => {
@@ -2549,7 +2560,8 @@ export default function App() {
           </form>;
         })()}
       </section>}
-            {activePage === "creator" && creatorState.isCreator && <section className="creator-center-section">
+            {activePage === "creator" && !creatorState.loading && !creatorState.isCreator && <div className="auth-error">Cette page est réservée au créateur du bot Exora.</div>}
+      {activePage === "creator" && creatorState.isCreator && <section className="creator-center-section">
         <div className="section-heading">
           <div><div className="eyebrow">ESPACE PRIVÉ</div><h3>Centre de contrôle Exora</h3><p>Surveille l'état du bot et diagnostique tous les serveurs où il est présent.</p></div>
           {creatorState.unlocked && <button className="secondary-button" onClick={lockCreator}><ShieldCheck size={15}/> Verrouiller</button>}
