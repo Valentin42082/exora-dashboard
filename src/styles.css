@@ -1662,3 +1662,35 @@
   border-bottom-color: rgba(173, 164, 230, .16);
   box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
 }
+
+
+/* Server picker: remove duplicate branding and use the available page width */
+.server-page:not(:has(.dashboard-sidebar)) .server-content:not(.dashboard-content) {
+  width: min(1480px, calc(100% - 72px));
+  max-width: none;
+  margin: clamp(42px, 7vh, 82px) auto 56px;
+}
+.server-page:not(:has(.dashboard-sidebar)) .real-guild-grid {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.server-page:not(:has(.dashboard-sidebar)) .real-guild {
+  min-height: 88px;
+  padding: 20px;
+  border-radius: 15px;
+}
+@media (max-width: 700px) {
+  .server-page:not(:has(.dashboard-sidebar)) .server-content:not(.dashboard-content) {
+    width: calc(100% - 32px);
+    margin: 42px auto 36px;
+  }
+  .server-page:not(:has(.dashboard-sidebar)) .real-guild-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .server-page:not(:has(.dashboard-sidebar)) .real-guild {
+    min-height: 78px;
+    padding: 15px;
+  }
+}
