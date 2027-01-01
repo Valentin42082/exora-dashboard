@@ -1546,6 +1546,7 @@ export default function App() {
   </main>;
 
   return <main className="auth-page server-page">
+    {!apiState.data && activePage !== "creator" && <a className="selection-home-brand" href="/" aria-label="Retour à la présentation d’Exora"><span className="brand-mark"><Bot size={22}/></span><strong>exora<span>.</span></strong></a>}
     {(apiState.data || activePage === "creator") && <aside className="sidebar dashboard-sidebar">
       <a className="brand dashboard-brand-link" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></a>
       {apiState.data && <div className="server-switch dashboard-server-label">
