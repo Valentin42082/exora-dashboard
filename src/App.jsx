@@ -84,6 +84,43 @@ export default function App() {
   }
 
   useEffect(() => { loadSession(); }, []);
+  useEffect(() => {
+    if (!auth.authenticated || !auth.guilds.length) return;
+    const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
+    if (!match) return;
+    const guild = auth.guilds.find(item => String(item.id) === match[1]);
+    if (!guild) {
+      window.history.replaceState({}, "", "/");
+      return;
+    }
+    setSelectedGuild(current => current?.id === guild.id ? current : guild);
+    setActivePage(match[2] || "overview");
+  }, [auth.authenticated, auth.guilds]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
+      if (!match) {
+        setSelectedGuild(null);
+        setApiState({ loading: false, error: "", data: null });
+        setActivePage("overview");
+        return;
+      }
+      const guild = auth.guilds.find(item => String(item.id) === match[1]);
+      if (!guild) return;
+      setSelectedGuild(guild);
+      setActivePage(match[2] || "overview");
+      setApiState({ loading: false, error: "", data: null });
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [auth.guilds]);
+
+  useEffect(() => {
+    if (!auth.authenticated || !selectedGuild || apiState.data || apiState.loading) return;
+    const route = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
+    if (route && route[1] === String(selectedGuild.id)) connectSelectedGuild();
+  }, [auth.authenticated, selectedGuild?.id]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -92,7 +129,7 @@ export default function App() {
     if (connected || error) {
       setActivePage("social");
       setSocialState(current => ({ ...current, success: connected ? "Compte " + connected + " connecté avec succès." : "", error: error ? "La connexion du compte " + error + " a échoué. Vérifie la configuration OAuth puis réessaie." : "" }));
-      window.history.replaceState({}, "", "/");
+      window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
 
@@ -160,6 +197,20 @@ export default function App() {
 
   const login = () => { window.location.href = "/api/auth/login"; };
   const logout = () => { window.location.href = "/api/auth/logout"; };
+  function openGuild(guild) {
+    setSelectedGuild(guild);
+    setActivePage("overview");
+    setApiState({ loading: false, error: "", data: null });
+    setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true });
+    window.history.pushState({}, "", "/serveur/" + encodeURIComponent(guild.id));
+  }
+  function navigatePage(page) {
+    setActivePage(page);
+    if (selectedGuild) {
+      const suffix = page === "overview" ? "" : "/" + page;
+      window.history.pushState({}, "", "/serveur/" + encodeURIComponent(selectedGuild.id) + suffix);
+    }
+  }
 
   async function loadMembers(options = {}) {
     if (!selectedGuild) return;
@@ -1303,36 +1354,36 @@ export default function App() {
       </div>
       <nav className="side-nav" aria-label="Navigation principale">
         <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
-          <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
-          <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("members")}><Users size={17}/> Membres</button>
+          <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
+          <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("members")}><Users size={17}/> Membres</button>
 
 
-          <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
-          <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("server-config")}><Server size={17}/> Configuration serveur</button>
-          <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
-          <button type="button" className={activePage === "tickets" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("tickets")}><ClipboardList size={17}/> Tickets</button>
+          <button type="button" className={activePage === "levels" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("levels")}><Sparkles size={17}/> Niveaux & expérience</button>
+          <button type="button" className={activePage === "server-config" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("server-config")}><Server size={17}/> Configuration serveur</button>
+          <button type="button" className={activePage === "welcome-messages" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("welcome-messages")}><MessageSquare size={17}/> Messages bienvenue</button>
+          <button type="button" className={activePage === "tickets" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("tickets")}><ClipboardList size={17}/> Tickets</button>
         </div>
         <div className="nav-group"><div className="nav-label">COMMUNAUTÉ</div>
-          <button type="button" className={activePage === "birthdays" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("birthdays")}><Cake size={17}/> Anniversaires</button>
-          <button type="button" className={activePage === "events" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("events")}><CalendarDays size={17}/> Événements</button>
-          <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("leaderboard")}><Medal size={17}/> Classement</button>
-          <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
-          <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
-          <button type="button" className={activePage === "social" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("social")}><Send size={17}/> Sociale</button>
+          <button type="button" className={activePage === "birthdays" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("birthdays")}><Cake size={17}/> Anniversaires</button>
+          <button type="button" className={activePage === "events" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("events")}><CalendarDays size={17}/> Événements</button>
+          <button type="button" className={activePage === "leaderboard" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("leaderboard")}><Medal size={17}/> Classement</button>
+          <button type="button" className={activePage === "custom-commands" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("custom-commands")}><Code size={17}/> Commandes personnalisées</button>
+          <button type="button" className={activePage === "word-reactions" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("word-reactions")}><MessageSquareText size={17}/> Réactions de mots</button>
+          <button type="button" className={activePage === "social" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("social")}><Send size={17}/> Sociale</button>
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
-          <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("advanced-stats")}><ClipboardList size={17}/> Statistiques & courbes</button>
+          <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("advanced-stats")}><ClipboardList size={17}/> Statistiques & courbes</button>
           <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
           <button type="button" className={activePage === "moderation-logs" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-logs"); setModerationTab("logs"); }}><ClipboardList size={17}/> Logs des actions</button>
           <button type="button" className={activePage === "moderation-infractions" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-infractions"); setModerationTab("infractions"); }}><AlertTriangle size={17}/> Infractions</button>
           <button type="button" className={activePage === "moderation-automatic" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-automatic"); setModerationTab("automatic"); }}><Zap size={17}/> Actions automatiques</button>
         </div>
         <div className="nav-group"><div className="nav-label">GESTION</div>
-          <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("modules")}><Package size={17}/> Modules</button>
-          <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("giveaways")}><Gift size={17}/> Giveaways</button>
+          <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("modules")}><Package size={17}/> Modules</button>
+          <button type="button" className={activePage === "giveaways" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("giveaways")}><Gift size={17}/> Giveaways</button>
           <button type="button" className={activePage === "custom-roles" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("custom-roles"); if (!levelsState.roles.length) refreshManagedRoles(); }}><ShieldCheck size={17}/> Rôles personnalisés</button>
-          <button type="button" className={activePage === "captcha" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("captcha")}><ShieldCheck size={17}/> CAPTCHA & Sécurité</button>
-          <button type="button" className={activePage === "reaction-roles" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("reaction-roles")}><Tags size={17}/> Rôles par boutons</button>
+          <button type="button" className={activePage === "captcha" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("captcha")}><ShieldCheck size={17}/> CAPTCHA & Sécurité</button>
+          <button type="button" className={activePage === "reaction-roles" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("reaction-roles")}><Tags size={17}/> Rôles par boutons</button>
         </div>
       </nav>
       <div className="sidebar-bottom"><div className="profile">
@@ -1350,7 +1401,7 @@ export default function App() {
       <div className="server-count"><Server size={16}/> {auth.guilds.length} serveur{auth.guilds.length > 1 ? "s" : ""} accessible{auth.guilds.length > 1 ? "s" : ""}</div>
       {auth.guilds.length ? <div className="real-guild-grid">{auth.guilds.map(guild => {
         const icon = guildIcon(guild);
-        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => { setSelectedGuild(guild); setActivePage("overview"); setApiState({ loading: false, error: "", data: null }); setMembersState({ loading: false, error: "", members: [], total: 0, page: 1, pages: 1, limit: 50, query: "", roleId: "", cachedCount: 0, cacheComplete: true }); }}>
+        return <button className={selectedGuild?.id === guild.id ? "real-guild selected" : "real-guild"} key={guild.id} onClick={() => openGuild(guild)}>
           {icon ? <img className="guild-icon" src={icon} alt=""/> : <span className="guild-placeholder">{guild.name.slice(0, 1).toUpperCase()}</span>}
           <span className="guild-name">{guild.name}</span>
           <span className="guild-permission">{guild.owner ? "Propriétaire" : "Gestionnaire"}</span>
