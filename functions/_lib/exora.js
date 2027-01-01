@@ -52,10 +52,11 @@ export async function proxyExora({ request, env }, method, apiPath, body = "") {
     return json({ ok: false, error: "invalid_api_path" }, 400);
   }
 
+  const creatorToken = cookie(request, "exora_creator_unlock") || "";
   const timestamp = String(Math.floor(Date.now() / 1000));
   const nonce = toHex(crypto.getRandomValues(new Uint8Array(16)));
   const bodyHash = await sha256Hex(body);
-  const canonical = [timestamp, nonce, method.toUpperCase(), target.pathname + target.search, bodyHash].join("\n");
+  const canonical = [timestamp, nonce, method.toUpperCase(), target.pathname + target.search, bodyHash, creatorToken].join("\n");
   const signature = await hmacHex(env.EXORA_API_SECRET, canonical);
 
   let upstream;
@@ -67,6 +68,7 @@ export async function proxyExora({ request, env }, method, apiPath, body = "") {
         "X-Exora-Nonce": nonce,
         "X-Exora-User-ID": String(discordUser.id),
         "X-Exora-Signature": signature,
+        "X-Exora-Creator-Unlock": creatorToken,
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body } : {}),
