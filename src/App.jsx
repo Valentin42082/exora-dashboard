@@ -17,6 +17,7 @@ function guildIcon(guild) {
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, guilds: [], error: "" });
   const [creatorState, setCreatorState] = useState({ loading: true, isCreator: false, totpEnabled: false, unlocked: false, secret: "", code: "", captchaToken: "", error: "", success: "", overview: null, busy: false, lastActivity: Date.now() });
+  const [creatorState, setCreatorState] = useState({ loading: true, isCreator: false, totpEnabled: false, unlocked: false, secret: "", code: "", captchaToken: "", error: "", success: "", overview: null, busy: false, lastActivity: Date.now() });
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
   const [savingModule, setSavingModule] = useState("");
