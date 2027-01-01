@@ -27,12 +27,12 @@ export async function onRequestGet({ env }) {
     });
   }
 
-  const base = env.EXORA_API_BASE_URL.replace(/\\/+$/, "");
+  const base = env.EXORA_API_BASE_URL.replace(/\/+$/, "");
   const target = new URL("/api/v1/public/bot-profile", base);
   const timestamp = String(Math.floor(Date.now() / 1000));
   const nonce = toHex(crypto.getRandomValues(new Uint8Array(16)));
   const bodyHash = await sha256Hex("");
-  const canonical = [timestamp, nonce, "GET", target.pathname + target.search, bodyHash, ""].join("\\n");
+  const canonical = [timestamp, nonce, "GET", target.pathname + target.search, bodyHash, ""].join("\n");
   const signature = await hmacHex(env.EXORA_API_SECRET, canonical);
 
   let upstream;
