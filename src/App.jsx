@@ -1464,14 +1464,15 @@ export default function App() {
   </main>;
 
   return <main className="auth-page server-page">
-    {apiState.data && <aside className="sidebar dashboard-sidebar">
+    {(apiState.data || activePage === "creator") && <aside className="sidebar dashboard-sidebar">
       <div className="brand"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></div>
-      <div className="server-switch dashboard-server-label">
+      {apiState.data && <div className="server-switch dashboard-server-label">
         {guildIcon(selectedGuild) ? <img className="dashboard-guild-icon" src={guildIcon(selectedGuild)} alt=""/> : <span className="server-avatar violet">{(selectedGuild?.name || "E").slice(0,1).toUpperCase()}</span>}
         <span className="server-copy"><strong>{selectedGuild?.name || "Serveur"}</strong><small>Serveur sélectionné</small></span>
         <Check size={15}/>
-      </div>
+      </div>}
       <nav className="side-nav" aria-label="Navigation principale">
+        {apiState.data && <>
         <div className="nav-group"><div className="nav-label">GÉNÉRAL</div>
           <button type="button" className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("overview")}><LayoutDashboard size={17}/> Vue d'ensemble</button>
           <button type="button" className={activePage === "members" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("members")}><Users size={17}/> Membres</button>
@@ -1504,6 +1505,10 @@ export default function App() {
           <button type="button" className={activePage === "captcha" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("captcha")}><ShieldCheck size={17}/> CAPTCHA & Sécurité</button>
           <button type="button" className={activePage === "reaction-roles" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("reaction-roles")}><Tags size={17}/> Rôles par boutons</button>
         </div>
+        </>}
+        {creatorState.isCreator && <div className="nav-group"><div className="nav-label">CRÉATEUR</div>
+          <button type="button" className={activePage === "creator" ? "nav-item active" : "nav-item"} onClick={openCreator}><ShieldCheck size={17}/> Centre de contrôle</button>
+        </div>}
       </nav>
       <div className="sidebar-bottom"><div className="profile">
         {avatarUrl(auth.user) ? <img className="profile-avatar" src={avatarUrl(auth.user)} alt=""/> : <span className="profile-avatar">{(auth.user?.username || "D")[0].toUpperCase()}</span>}
@@ -1513,7 +1518,7 @@ export default function App() {
     </aside>}
     <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand"}><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
     <section className={apiState.data ? "server-content dashboard-content" : "server-content"}>
-      {!apiState.data && <>
+      {!apiState.data && activePage !== "creator" && <>
       <div className="eyebrow">CONNEXION RÉUSSIE</div>
       <h1>Choisis ton <em>serveur.</em></h1>
       <p className="server-intro">Voici les serveurs sur lesquels ton compte possède les permissions Administrateur ou Gérer le serveur.</p>
@@ -2486,8 +2491,55 @@ export default function App() {
           </form>;
         })()}
       </section>}
-      <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>
-      <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>
+            {activePage === "creator" && creatorState.isCreator && <section className="creator-center-section">
+        <div className="section-heading">
+          <div><div className="eyebrow">ESPACE PRIVÉ</div><h3>Centre de contrôle Exora</h3><p>Surveille l'état du bot et diagnostique tous les serveurs où il est présent.</p></div>
+          {creatorState.unlocked && <button className="secondary-button" onClick={lockCreator}><ShieldCheck size={15}/> Verrouiller</button>}
+        </div>
+        {creatorState.error && <div className="auth-error" role="alert">{creatorState.error}</div>}
+        {creatorState.success && <div className="success-message">{creatorState.success}</div>}
+        {!creatorState.totpEnabled && <div className="creator-security-card">
+          <div className="creator-security-icon"><ShieldCheck size={24}/></div>
+          <h4>Activer la double authentification</h4>
+          <p>Associe une application comme Google Authenticator, Microsoft Authenticator ou Authy. La clé sera chiffrée sur le serveur Exora.</p>
+          {!creatorState.secret ? <button className="primary-button" onClick={startCreatorSetup} disabled={creatorState.busy}>{creatorState.busy ? "Préparation..." : "Configurer l'authentification"}</button> : <>
+            <label className="creator-secret-label">Clé de configuration</label>
+            <code className="creator-secret">{creatorState.secret}</code>
+            <label className="creator-secret-label">Code à six chiffres</label>
+            <input className="creator-code-input" inputMode="numeric" maxLength="6" value={creatorState.code} onChange={event => setCreatorState(current => ({ ...current, code: event.target.value.replace(/\\D/g, "").slice(0, 6) }))} placeholder="000000"/>
+            <button className="primary-button" onClick={confirmCreatorSetup} disabled={creatorState.busy || creatorState.code.length !== 6}>Confirmer et activer</button>
+          </>}
+        </div>}
+        {creatorState.totpEnabled && !creatorState.unlocked && <div className="creator-security-card">
+          <div className="creator-security-icon"><ShieldCheck size={24}/></div>
+          <h4>Déverrouiller le Centre de contrôle</h4>
+          <p>Valide le CAPTCHA puis saisis le code actuel de ton application d'authentification.</p>
+          <div id="creator-turnstile" className="creator-turnstile"></div>
+          {!import.meta.env.VITE_TURNSTILE_SITE_KEY && <p className="creator-config-warning">La clé publique Turnstile doit être configurée dans les variables d'environnement Cloudflare Pages.</p>}
+          <label className="creator-secret-label">Code d'authentification</label>
+          <input className="creator-code-input" inputMode="numeric" maxLength="6" value={creatorState.code} onChange={event => setCreatorState(current => ({ ...current, code: event.target.value.replace(/\\D/g, "").slice(0, 6) }))} placeholder="000000"/>
+          <button className="primary-button" onClick={unlockCreator} disabled={creatorState.busy || creatorState.code.length !== 6 || !creatorState.captchaToken}>{creatorState.busy ? "Vérification..." : "Déverrouiller"}</button>
+        </div>}
+        {creatorState.unlocked && <>
+          <div className="creator-overview-grid">
+            <article className="creator-stat-card"><span>Serveurs Exora</span><strong>{creatorState.overview?.guild_count ?? "—"}</strong><small>Serveurs où le bot est présent</small></article>
+            <article className="creator-stat-card"><span>Membres cumulés</span><strong>{creatorState.overview?.total_members?.toLocaleString("fr-FR") ?? "—"}</strong><small>Somme des membres des serveurs</small></article>
+            <article className="creator-stat-card"><span>État du bot</span><strong className={creatorState.overview?.bot_ready ? "creator-status-ok" : "creator-status-warning"}>{creatorState.overview?.bot_ready ? "En ligne" : "Hors ligne"}</strong><small>{creatorState.overview?.bot_name || "Exora"}</small></article>
+          </div>
+          <div className="creator-servers-heading"><div><h4>Serveurs connectés</h4><p>Ouvre un dashboard pour consulter sa configuration et ses problèmes.</p></div><button className="refresh-button" onClick={loadCreatorOverview}><RefreshCw size={14}/> Actualiser</button></div>
+          <div className="creator-server-list">
+            {(creatorState.overview?.servers || []).map(server => <article className="creator-server-card" key={server.id}>
+              <div className="creator-server-identity">{server.icon ? <img src={server.icon} alt=""/> : <span>{server.name.slice(0,1).toUpperCase()}</span>}<div><strong>{server.name}</strong><small>{server.member_count.toLocaleString("fr-FR")} membres · ID {server.id}</small></div></div>
+              <div className="creator-server-health"><span className={server.status === "ok" ? "creator-health-dot ok" : "creator-health-dot warning"}></span>{server.status === "ok" ? "Aucun problème détecté" : server.issues.length + " problème(s)"}</div>
+              {server.issues?.length > 0 && <ul className="creator-issues">{server.issues.map((issue,index) => <li key={index}>{issue.message}</li>)}</ul>}
+              <button className="primary-button" onClick={() => openCreatorServer(server)}>Ouvrir le dashboard <ArrowRight size={15}/></button>
+            </article>)}
+            {!creatorState.overview?.servers?.length && <div className="creator-empty">Aucun serveur détecté pour le moment.</div>}
+          </div>
+        </>}
+      </section>}
+      {activePage !== "creator" && <div className="server-actions"><button className="refresh-button" onClick={loadSession}><RefreshCw size={15}/> Actualiser</button>{selectedGuild && <button className="continue-button" onClick={connectSelectedGuild} disabled={apiState.loading}>{apiState.loading ? "Connexion..." : apiState.data ? "Recharger" : "Continuer"} <ArrowRight size={16}/></button>}</div>}
+      {activePage !== "creator" && <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>}
     </section>
     <footer className="auth-footer">© 2026 Exora · Control Center</footer>
   </main>;
