@@ -1305,11 +1305,19 @@
 .creator-health-label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  width: auto !important;
+  min-width: max-content;
+  height: auto !important;
+  min-height: 0;
+  flex: 0 0 auto;
   padding: 6px 9px;
   border-radius: 999px;
   font-size: 11px;
+  line-height: 1.2;
   font-weight: 700;
+  white-space: nowrap;
+  text-align: center;
 }
 .creator-health-label.ok {
   color: #65e2aa;
