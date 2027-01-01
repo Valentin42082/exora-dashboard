@@ -186,7 +186,7 @@ export default function App() {
         }
         return;
       }
-      window.history.replaceState({}, "", "/");
+      window.history.replaceState({}, "", "/dashboard");
       return;
     }
     const routePage = match[2] || "overview";
@@ -1526,11 +1526,13 @@ export default function App() {
   }, {});
 
 
+  if (window.location.pathname === "/") return <LandingPage />;
+
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
 
   if (!auth.authenticated) return <main className="auth-page">
     <div className="auth-glow auth-glow-a"/><div className="auth-glow auth-glow-b"/>
-    <header className="auth-brand"><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span></header>
+    <a className="auth-brand" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span></a>
     <section className="auth-card">
       <div className="auth-emblem"><Bot size={38}/><Sparkles className="auth-spark" size={17}/></div>
       <div className="eyebrow">TON ESPACE DE GESTION</div>
@@ -1545,7 +1547,7 @@ export default function App() {
 
   return <main className="auth-page server-page">
     {(apiState.data || activePage === "creator") && <aside className="sidebar dashboard-sidebar">
-      <div className="brand"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></div>
+      <a className="brand dashboard-brand-link" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></a>
       {apiState.data && <div className="server-switch dashboard-server-label">
         {guildIcon(selectedGuild) ? <img className="dashboard-guild-icon" src={guildIcon(selectedGuild)} alt=""/> : <span className="server-avatar violet">{(selectedGuild?.name || "E").slice(0,1).toUpperCase()}</span>}
         <span className="server-copy"><strong>{selectedGuild?.name || "Serveur"}</strong><small>Serveur sélectionné</small></span>
