@@ -1564,6 +1564,7 @@ export default function App() {
 
 
   if (window.location.pathname === "/politique" || window.location.pathname === "/politique/") return <PolicyPage />;
+  if (window.location.pathname === "/confidentialite" || window.location.pathname === "/confidentialite/") return <PrivacyPage />;
   if (window.location.pathname === "/commandes" || window.location.pathname === "/commandes/") return <CommandsPage />;
 
   if (window.location.pathname === "/") return <LandingPage />;
@@ -2754,7 +2755,7 @@ function CommandsPage() {
       }
       <p className="commands-footnote"><ShieldCheck size={14}/> Certaines commandes sont réservées aux modérateurs ou administrateurs selon les permissions du serveur.</p>
     </section>
-    <footer className="landing-footer commands-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d’utilisation</a><a href="/commandes" aria-current="page">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
+    <footer className="landing-footer commands-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d’utilisation</a><a href="/confidentialite">Confidentialité</a><a href="/commandes" aria-current="page">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
@@ -2838,7 +2839,38 @@ function PolicyPage() {
       </article>
     </div>
 
-    <footer className="landing-footer policy-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique" aria-current="page">Politique d’utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
+    <footer className="landing-footer policy-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique" aria-current="page">Politique d’utilisation</a><a href="/confidentialite">Confidentialité</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
+  </main>;
+}
+
+
+function PrivacyPage() {
+  return <main className="policy-page">
+    <header className="policy-header">
+      <a className="landing-brand" href="/" aria-label="Retour à l’accueil Exora"><span className="landing-brand-mark"><ExoraAvatar size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
+      <a className="policy-back" href="/"> <ArrowRight size={15}/> Retour à l’accueil</a>
+    </header>
+    <section className="policy-hero">
+      <div className="policy-eyebrow"><ShieldCheck size={15}/> DONNÉES PERSONNELLES</div>
+      <h1>Politique de <em>confidentialité.</em></h1>
+      <p>Cette page explique quelles informations peuvent être traitées par Exora, pourquoi elles le sont et comment exercer tes droits.</p>
+      <small>Dernière mise à jour : 1er janvier 2027</small>
+    </section>
+    <div className="policy-layout">
+      <aside className="policy-notice"><ShieldCheck size={21}/><strong>Transparence et maîtrise</strong><p>Les données utilisées dépendent des fonctionnalités activées et des réglages choisis par les administrateurs de chaque serveur.</p></aside>
+      <article className="policy-content">
+        <section><span className="policy-number">01</span><div><h2>Responsable du traitement</h2><p>Exora est un bot Discord et un tableau de bord développés et maintenus par un développeur indépendant. Pour toute question relative à la confidentialité ou aux données traitées par Exora, utilise la rubrique « Problème ? » accessible depuis le site.</p></div></section>
+        <section><span className="policy-number">02</span><div><h2>Données susceptibles d’être traitées</h2><p>Selon les fonctionnalités utilisées, Exora peut traiter des identifiants Discord (utilisateur, serveur, salon et rôle), des noms d’utilisateur et pseudonymes, ainsi que des paramètres nécessaires au fonctionnement du bot et du tableau de bord.</p><p>Les modules activés peuvent également traiter des informations liées aux commandes, aux niveaux et à l’expérience, aux anniversaires, aux tickets, aux giveaways, aux rôles, à la modération et aux journaux d’activité. Les contenus de messages peuvent être examinés lorsque cela est nécessaire au fonctionnement d’une commande ou d’une fonctionnalité activée, par exemple les réactions à des mots ou la protection anti-spam.</p><p>Si une intégration externe est connectée depuis le dashboard, les informations d’autorisation et les données nécessaires à cette intégration peuvent également être traitées.</p></div></section>
+        <section><span className="policy-number">03</span><div><h2>Pourquoi ces données sont-elles utilisées ?</h2><p>Les données sont utilisées pour exécuter les commandes et modules demandés, appliquer les réglages des serveurs, assurer la modération et la sécurité, afficher les statistiques et classements, gérer les interactions communautaires et permettre la connexion au tableau de bord.</p><p>Exora ne doit pas être utilisé pour collecter des informations sans rapport avec ses fonctionnalités. Les administrateurs restent responsables des modules qu’ils activent et des informations qu’ils choisissent d’y saisir.</p></div></section>
+        <section><span className="policy-number">04</span><div><h2>Stockage, sécurité et partage</h2><p>Les données nécessaires au fonctionnement peuvent être enregistrées dans les systèmes techniques utilisés par Exora et son hébergement. Des mesures raisonnables sont mises en œuvre pour protéger ces informations, sans qu’une sécurité absolue puisse être garantie.</p><p>Les données peuvent transiter par Discord et par les prestataires techniques ou services externes indispensables aux fonctionnalités activées. Elles ne sont pas publiées volontairement à des tiers par le développeur, sauf lorsque cela est nécessaire au fonctionnement du service, imposé par la loi ou demandé par l’utilisateur.</p></div></section>
+        <section><span className="policy-number">05</span><div><h2>Durée de conservation</h2><p>Les informations sont conservées aussi longtemps que nécessaire au fonctionnement des fonctionnalités concernées, au maintien de leurs réglages ou à la gestion des journaux utiles. Les durées peuvent varier selon le type de donnée et le module utilisé. Certaines données peuvent être supprimées lors de la désactivation ou de la suppression d’une fonctionnalité, sans que cela garantisse l’effacement instantané de toutes les sauvegardes techniques.</p></div></section>
+        <section><span className="policy-number">06</span><div><h2>Vos choix et vos droits</h2><p>Les administrateurs peuvent désactiver les modules dont ils n’ont pas besoin et modifier les informations configurées dans le dashboard, lorsque ces options sont disponibles. Pour demander l’accès, la rectification ou la suppression de données personnelles, ou poser une question sur leur traitement, contacte le développeur via la rubrique « Problème ? » du site en précisant le serveur et les informations concernées.</p><p>Les demandes seront examinées dans les conditions et limites prévues par la réglementation applicable. Une vérification peut être nécessaire avant toute intervention.</p></div></section>
+        <section><span className="policy-number">07</span><div><h2>Services tiers et Discord</h2><p>Exora fonctionne avec Discord et peut proposer des intégrations externes. Ces services ont leurs propres politiques de confidentialité et conditions d’utilisation. Le développeur d’Exora ne contrôle pas leurs pratiques de traitement des données ; consulte leurs documents officiels pour en savoir plus.</p></div></section>
+        <section><span className="policy-number">08</span><div><h2>Mineurs</h2><p>Exora est destiné à être utilisé dans le cadre de serveurs Discord. Les utilisateurs doivent respecter les conditions d’âge et les règles de Discord ainsi que la réglementation applicable dans leur pays.</p></div></section>
+        <section><span className="policy-number">09</span><div><h2>Modifications de cette politique</h2><p>Cette politique peut évoluer avec les fonctionnalités d’Exora, ses prestataires ou la réglementation. La version publiée sur cette page est la version en vigueur à la date indiquée en haut de page.</p></div></section>
+      </article>
+    </div>
+    <footer className="landing-footer policy-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d’utilisation</a><a href="/confidentialite" aria-current="page">Confidentialité</a><a href="/confidentialite">Confidentialité</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
@@ -2911,7 +2943,7 @@ function LandingPage() {
         </article>
       </div>
     </section>
-    <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
+    <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/confidentialite">Confidentialité</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
