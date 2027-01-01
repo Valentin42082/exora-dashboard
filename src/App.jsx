@@ -10,6 +10,43 @@ function avatarUrl(user) {
   return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${extension}?size=128`;
 }
 
+let exoraBotProfileCache = null;
+let exoraBotProfileFetchedAt = 0;
+let exoraBotProfilePending = null;
+
+async function getExoraBotProfile() {
+  if (exoraBotProfileCache && Date.now() - exoraBotProfileFetchedAt < 15000) return exoraBotProfileCache;
+  if (exoraBotProfilePending) return exoraBotProfilePending;
+  exoraBotProfilePending = fetch("/api/bot/profile", { cache: "no-store" })
+    .then(async response => {
+      if (!response.ok) throw new Error("Profil Exora indisponible");
+      const data = await response.json();
+      if (!data?.ok || !data.avatar_url) throw new Error("Avatar Exora indisponible");
+      exoraBotProfileCache = data;
+      exoraBotProfileFetchedAt = Date.now();
+      return data;
+    })
+    .catch(() => exoraBotProfileCache)
+    .finally(() => { exoraBotProfilePending = null; });
+  return exoraBotProfilePending;
+}
+
+function ExoraAvatar({ size = 24 }) {
+  const [avatar, setAvatar] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => getExoraBotProfile().then(profile => {
+      if (active && profile?.avatar_url) setAvatar(profile.avatar_url);
+    });
+    refresh();
+    const interval = window.setInterval(refresh, 20000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
+  return avatar
+    ? <img className="exora-live-avatar" src={avatar} alt="Avatar du bot Exora" style={{ width: size, height: size }} />
+    : <Bot size={size} />;
+}
+
 function guildIcon(guild) {
   return guild.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=128` : null;
 }
@@ -1532,7 +1569,7 @@ export default function App() {
 
   if (!auth.authenticated) return <main className="auth-page">
     <div className="auth-glow auth-glow-a"/><div className="auth-glow auth-glow-b"/>
-    <a className="auth-brand" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span></a>
+    <a className="auth-brand" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><ExoraAvatar size={23}/></div><span>exora<span className="brand-dot">.</span></span></a>
     <section className="auth-card">
       <div className="auth-emblem"><Bot size={38}/><Sparkles className="auth-spark" size={17}/></div>
       <div className="eyebrow">TON ESPACE DE GESTION</div>
@@ -1546,9 +1583,9 @@ export default function App() {
   </main>;
 
   return <main className="auth-page server-page">
-    {!apiState.data && activePage !== "creator" && <a className="selection-home-brand" href="/" aria-label="Retour à la présentation d’Exora"><span className="brand-mark"><Bot size={22}/></span><strong>exora<span>.</span></strong></a>}
+    {!apiState.data && activePage !== "creator" && <a className="selection-home-brand" href="/" aria-label="Retour à la présentation d’Exora"><span className="brand-mark"><ExoraAvatar size={22}/></span><strong>exora<span>.</span></strong></a>}
     {(apiState.data || activePage === "creator") && <aside className="sidebar dashboard-sidebar">
-      <a className="brand dashboard-brand-link" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><Bot size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></a>
+      <a className="brand dashboard-brand-link" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><ExoraAvatar size={22}/></div><div><strong>exora<span>.</span></strong><small>CONTROL CENTER</small></div></a>
       {apiState.data && <div className="server-switch dashboard-server-label">
         {guildIcon(selectedGuild) ? <img className="dashboard-guild-icon" src={guildIcon(selectedGuild)} alt=""/> : <span className="server-avatar violet">{(selectedGuild?.name || "E").slice(0,1).toUpperCase()}</span>}
         <span className="server-copy"><strong>{selectedGuild?.name || "Serveur"}</strong><small>Serveur sélectionné</small></span>
@@ -1599,7 +1636,7 @@ export default function App() {
         <button className="icon-btn" type="button" onClick={logout} title="Se déconnecter"><LogOut size={15}/></button>
       </div></div>
     </aside>}
-    <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand"}><div className="brand-mark"><Bot size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
+    <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand"}><div className="brand-mark"><ExoraAvatar size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
     <section className={apiState.data ? "server-content dashboard-content" : "server-content"}>
       {!apiState.data && activePage !== "creator" && <>
       <div className="eyebrow">CONNEXION RÉUSSIE</div>
@@ -2661,7 +2698,7 @@ function LandingPage() {
 
   return <main className="landing-page">
     <header className="landing-header">
-      <a className="landing-brand" href="/" aria-label="Exora, accueil"><span className="landing-brand-mark"><Bot size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
+      <a className="landing-brand" href="/" aria-label="Exora, accueil"><span className="landing-brand-mark"><ExoraAvatar size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
       <nav className="landing-nav"><a className="landing-invite" href={invite} target="_blank" rel="noreferrer">Ajouter le bot <ArrowRight size={16}/></a><button className="landing-dashboard" onClick={login}>Dashboard <ArrowRight size={16}/></button></nav>
     </header>
     <section className="landing-hero">
@@ -2674,7 +2711,7 @@ function LandingPage() {
       </div>
       <div className="landing-visual" aria-label="Illustration du tableau de bord Exora">
         <div className="landing-orbit orbit-one"/><div className="landing-orbit orbit-two"/>
-        <div className="landing-glow-ball"><Bot size={72}/><Sparkles className="landing-spark" size={25}/></div>
+        <div className="landing-glow-ball"><ExoraAvatar size={112}/><Sparkles className="landing-spark" size={25}/></div>
         <div className="landing-float-card landing-float-top"><span className="landing-mini-icon"><Users size={17}/></span><span><strong>Communauté</strong><small>Tout ton serveur réuni</small></span><i/></div>
         <div className="landing-float-card landing-float-bottom"><span className="landing-mini-icon purple"><ShieldCheck size={17}/></span><span><strong>Protection active</strong><small>Ton serveur sous contrôle</small></span><i/></div>
         <div className="landing-dash-preview"><div className="preview-top"><span/><span/><span/><b>EXORA CONTROL</b></div><div className="preview-body"><div className="preview-side"><i/><i/><i/><i/></div><div className="preview-main"><strong>Vue d'ensemble</strong><small>Bienvenue sur ton espace serveur</small><div className="preview-stats"><span/><span/><span/></div><div className="preview-chart"><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="preview-lines"><i/><i/><i/></div></div></div></div>
@@ -2705,7 +2742,7 @@ function LandingPage() {
         </article>
       </div>
     </section>
-    <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><Bot size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
+    <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
