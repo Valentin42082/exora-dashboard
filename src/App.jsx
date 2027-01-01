@@ -159,11 +159,18 @@ export default function App() {
       setActivePage("creator");
       return;
     }
-    if (!auth.guilds.length) return;
     const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
     if (!match) return;
     const guild = auth.guilds.find(item => String(item.id) === match[1]);
     if (!guild) {
+      if (creatorState.loading) return;
+      if (creatorState.isCreator) {
+        if (!creatorState.unlocked) {
+          setActivePage("creator");
+          window.history.replaceState({}, "", "/createur");
+        }
+        return;
+      }
       window.history.replaceState({}, "", "/");
       return;
     }
@@ -171,7 +178,7 @@ export default function App() {
     setSelectedGuild(current => current?.id === guild.id ? current : guild);
     setActivePage(ROUTE_TO_PAGE[routePage] || routePage);
     if (ROUTE_TO_PAGE[routePage]) setModerationTab(ROUTE_TO_PAGE[routePage].replace("moderation-", ""));
-  }, [auth.authenticated, auth.guilds]);
+  }, [auth.authenticated, auth.guilds, creatorState.loading, creatorState.isCreator, creatorState.unlocked]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -199,6 +206,27 @@ export default function App() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, [auth.guilds]);
+
+  useEffect(() => {
+    if (!auth.authenticated || !creatorState.isCreator || !creatorState.unlocked) return;
+    const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
+    if (!match || auth.guilds.some(item => String(item.id) === match[1]) || selectedGuild?.id === match[1]) return;
+    let cancelled = false;
+    fetch("/api/exora/creator/overview", { credentials: "same-origin", cache: "no-store" })
+      .then(response => response.json().then(data => ({ response, data })))
+      .then(({ response, data }) => {
+        if (cancelled || !response.ok || !data.ok) return;
+        const server = (data.servers || []).find(item => String(item.id) === match[1]);
+        if (!server) return;
+        const guild = { id: String(server.id), name: server.name, icon: server.icon || null, owner: true };
+        setSelectedGuild(guild);
+        const routePage = match[2] || "overview";
+        setActivePage(ROUTE_TO_PAGE[routePage] || routePage);
+        if (ROUTE_TO_PAGE[routePage]) setModerationTab(ROUTE_TO_PAGE[routePage].replace("moderation-", ""));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [auth.authenticated, auth.guilds, creatorState.isCreator, creatorState.unlocked, selectedGuild?.id]);
 
   useEffect(() => {
     if (!auth.authenticated || !selectedGuild || apiState.data || apiState.loading) return;
