@@ -1564,6 +1564,7 @@ export default function App() {
 
 
   if (window.location.pathname === "/politique" || window.location.pathname === "/politique/") return <PolicyPage />;
+  if (window.location.pathname === "/commandes" || window.location.pathname === "/commandes/") return <CommandsPage />;
 
   if (window.location.pathname === "/") return <LandingPage />;
 
@@ -2672,6 +2673,88 @@ export default function App() {
       {activePage !== "creator" && <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>}
     </section>
     <footer className="auth-footer">© 2026 Exora · Control Center</footer>
+  </main>;
+}
+
+
+function CommandsPage() {
+  const [registry, setRegistry] = useState(null);
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    fetch("/commands.json", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Impossible de charger le registre.");
+        const data = await response.json();
+        if (!Array.isArray(data.categories)) throw new Error("Registre invalide.");
+        setRegistry(data);
+      })
+      .catch(() => setLoadError("Le registre des commandes est momentanément indisponible."));
+  }, []);
+
+  const categories = registry?.categories || [];
+  const normalizedQuery = query.trim().toLocaleLowerCase("fr");
+  const visibleCategories = categories
+    .filter(category => activeCategory === "all" || category.name === activeCategory)
+    .map(category => ({
+      ...category,
+      commands: category.commands.filter(command => {
+        const haystack = [command.name, command.args, command.description, category.name].join(" ").toLocaleLowerCase("fr");
+        return !normalizedQuery || haystack.includes(normalizedQuery);
+      }),
+    }))
+    .filter(category => category.commands.length > 0);
+  const commandCount = categories.reduce((total, category) => total + category.commands.length, 0);
+  const visibleCount = visibleCategories.reduce((total, category) => total + category.commands.length, 0);
+
+  return <main className="commands-page">
+    <header className="commands-header">
+      <a className="landing-brand" href="/" aria-label="Retour à l’accueil Exora"><span className="landing-brand-mark"><ExoraAvatar size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
+      <a className="policy-back" href="/"><ArrowRight size={15}/> Retour à l’accueil</a>
+    </header>
+    <section className="commands-hero">
+      <div className="commands-eyebrow"><Code size={15}/> CENTRE DE COMMANDES</div>
+      <h1>Tout Exora, <em>à portée de commande.</em></h1>
+      <p>Retrouve les commandes du bot, leurs paramètres et leur utilité. Utilise la recherche pour trouver rapidement ce dont tu as besoin.</p>
+      <div className="commands-stats">
+        <div><strong>{commandCount || "—"}</strong><span>commandes répertoriées</span></div>
+        <div><strong>{categories.length || "—"}</strong><span>catégories</span></div>
+        <div><strong>Discord</strong><span>commandes slash et mentions</span></div>
+      </div>
+    </section>
+    <section className="commands-browser">
+      <div className="commands-toolbar">
+        <div className="commands-search-wrap"><Search size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher une commande, un mot-clé..." aria-label="Rechercher une commande"/></div>
+        <span className="commands-result-count">{visibleCount} résultat{visibleCount > 1 ? "s" : ""}</span>
+      </div>
+      <div className="commands-filters">
+        <button className={activeCategory === "all" ? "active" : ""} onClick={() => setActiveCategory("all")}>Toutes</button>
+        {categories.map(category => <button key={category.name} className={activeCategory === category.name ? "active" : ""} onClick={() => setActiveCategory(category.name)}>{category.name}</button>)}
+      </div>
+      {loadError ? <div className="commands-empty">{loadError}</div> : !registry ? <div className="commands-empty">Chargement des commandes…</div> : visibleCategories.length === 0 ? <div className="commands-empty">Aucune commande ne correspond à ta recherche.</div> :
+        <div className="commands-category-list">
+          {visibleCategories.map(category => <section className="commands-category" key={category.name}>
+            <div className="commands-category-heading"><h2>{category.name}</h2><span>{category.commands.length} commande{category.commands.length > 1 ? "s" : ""}</span></div>
+            <div className="commands-items">
+              {category.commands.map(command => {
+                const restricted = category.mod_only || command.description.includes("🔒");
+                return <article className="commands-item" key={command.name}>
+                  <div className="commands-item-main">
+                    <div className="commands-item-title"><code>{command.name}</code>{command.args && <span className="commands-args">{command.args}</span>}</div>
+                    <p>{command.description.replace("🔒 ", "")}</p>
+                  </div>
+                  {restricted && <span className="commands-restricted"><ShieldCheck size={12}/> Modération</span>}
+                </article>;
+              })}
+            </div>
+          </section>)}
+        </div>
+      }
+      <p className="commands-footnote"><ShieldCheck size={14}/> Certaines commandes sont réservées aux modérateurs ou administrateurs selon les permissions du serveur.</p>
+    </section>
+    <footer className="landing-footer commands-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d’utilisation</a><a href="/commandes" aria-current="page">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
