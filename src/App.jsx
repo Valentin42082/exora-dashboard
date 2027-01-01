@@ -105,6 +105,36 @@ export default function App() {
   }, [auth.authenticated]);
 
   useEffect(() => {
+    if (activePage !== "creator" || !creatorState.isCreator || !creatorState.totpEnabled || creatorState.unlocked) return;
+    const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+    if (!siteKey) return;
+    let attempts = 0;
+    let timer;
+    const renderWidget = () => {
+      const target = document.getElementById("creator-turnstile");
+      if (window.turnstile && target) {
+        window.creatorTurnstileWidget = window.turnstile.render(target, {
+          sitekey: siteKey,
+          callback: token => setCreatorState(current => ({ ...current, captchaToken: token })),
+          "expired-callback": () => setCreatorState(current => ({ ...current, captchaToken: "" })),
+          "error-callback": () => setCreatorState(current => ({ ...current, captchaToken: "", error: "Le CAPTCHA n'a pas pu être chargé." })),
+          theme: "dark",
+        });
+        return;
+      }
+      if (attempts++ < 40) timer = window.setTimeout(renderWidget, 250);
+    };
+    renderWidget();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      if (window.turnstile && window.creatorTurnstileWidget) {
+        try { window.turnstile.remove(window.creatorTurnstileWidget); } catch {}
+        window.creatorTurnstileWidget = null;
+      }
+    };
+  }, [activePage, creatorState.isCreator, creatorState.totpEnabled, creatorState.unlocked]);
+
+  useEffect(() => {
     if (!creatorState.unlocked) return;
     const markActivity = () => setCreatorState(current => ({ ...current, lastActivity: Date.now() }));
     ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.addEventListener(name, markActivity, { passive: true }));
