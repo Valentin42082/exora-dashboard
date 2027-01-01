@@ -1,5 +1,5 @@
-import { proxyExora, readJsonBody } from "../../../../../_lib/exora.js";
-import { cookie, json, setCookie } from "../../../../../_lib/auth.js";
+import { proxyExora, readJsonBody } from "../../../../_lib/exora.js";
+import { cookie, json, setCookie } from "../../../../_lib/auth.js";
 export async function onRequestPost(context) {
   const parsed = await readJsonBody(context.request);
   if (parsed.error) return parsed.error;
