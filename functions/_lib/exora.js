@@ -56,10 +56,8 @@ export async function proxyExora({ request, env }, method, apiPath, body = "") {
   const timestamp = String(Math.floor(Date.now() / 1000));
   const nonce = toHex(crypto.getRandomValues(new Uint8Array(16)));
   const bodyHash = await sha256Hex(body);
-  const canonicalParts = [timestamp, nonce, method.toUpperCase(), target.pathname + target.search, bodyHash];
-  // Compatibilité avec l’API Orion actuelle : le jeton créateur n’est signé que lorsqu’il existe.
-  if (creatorToken) canonicalParts.push(creatorToken);
-  const canonical = canonicalParts.join("\n");
+  // Orion signe toujours les six champs, même lorsque le jeton créateur est vide.
+  const canonical = [timestamp, nonce, method.toUpperCase(), target.pathname + target.search, bodyHash, creatorToken].join("\n");
   const signature = await hmacHex(env.EXORA_API_SECRET, canonical);
 
   let upstream;
