@@ -375,7 +375,7 @@ export default function App() {
   }
 
   async function lockCreator() {
-    try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin" }); } catch {}
+    try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin", keepalive: true }); } catch {}
     setCreatorState(current => ({ ...current, unlocked: false, overview: null, captchaToken: "", code: "", success: "Centre de contrôle verrouillé." }));
   }
   function openGuild(guild) {
