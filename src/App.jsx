@@ -1563,6 +1563,8 @@ export default function App() {
   }, {});
 
 
+  if (window.location.pathname === "/politique" || window.location.pathname === "/politique/") return <PolicyPage />;
+
   if (window.location.pathname === "/") return <LandingPage />;
 
   if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><ExoraAvatar size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
@@ -2670,6 +2672,90 @@ export default function App() {
       {activePage !== "creator" && <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>}
     </section>
     <footer className="auth-footer">© 2026 Exora · Control Center</footer>
+  </main>;
+}
+
+function PolicyPage() {
+  return <main className="policy-page">
+    <header className="policy-header">
+      <a className="landing-brand" href="/" aria-label="Retour à l’accueil Exora"><span className="landing-brand-mark"><ExoraAvatar size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
+      <a className="policy-back" href="/"> <ArrowRight size={15}/> Retour à l’accueil</a>
+    </header>
+
+    <section className="policy-hero">
+      <div className="policy-eyebrow"><ShieldCheck size={15}/> CADRE D’UTILISATION</div>
+      <h1>Politique <em>d’utilisation.</em></h1>
+      <p>Quelques règles simples pour utiliser Exora dans de bonnes conditions et comprendre les limites du service.</p>
+      <small>Dernière mise à jour : 1er janvier 2027</small>
+    </section>
+
+    <div className="policy-layout">
+      <aside className="policy-notice">
+        <ShieldCheck size={21}/>
+        <strong>Un projet indépendant, en évolution</strong>
+        <p>Exora est développé et amélioré avec soin, mais il reste un projet indépendant. Son fonctionnement ne peut pas être garanti sans interruption ni erreur.</p>
+      </aside>
+
+      <article className="policy-content">
+        <section>
+          <span className="policy-number">01</span>
+          <div><h2>À propos d’Exora</h2>
+          <p>Exora est un bot destiné à aider les administrateurs et les membres de serveurs Discord à gérer, protéger et animer leurs communautés. Il est conçu et maintenu par un développeur indépendant, et non par une grande entreprise disposant d’une équipe de support permanente.</p>
+          <p>Le bot et son tableau de bord évoluent au fil du temps. Des fonctionnalités peuvent être ajoutées, modifiées, limitées ou retirées afin d’améliorer le service.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">02</span>
+          <div><h2>Disponibilité et dysfonctionnements</h2>
+          <p>Exora est fourni dans la mesure des moyens disponibles, sans garantie de disponibilité permanente, de fonctionnement sans erreur ni compatibilité avec toutes les configurations de serveurs.</p>
+          <p>Des bugs, erreurs, retards, interruptions, maintenances, pertes de connexion ou indisponibilités peuvent survenir, notamment en raison d’une mise à jour, d’un hébergeur, d’un service externe ou de Discord.</p>
+          <p>Le développeur fait son possible pour corriger les problèmes signalés et améliorer la fiabilité du bot, mais ne peut pas promettre qu’une panne sera évitée ou qu’une correction sera immédiate.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">03</span>
+          <div><h2>Limitation de responsabilité</h2>
+          <p>Dans les limites autorisées par la loi, le développeur ne pourra être tenu responsable des conséquences indirectes liées à l’utilisation ou à l’indisponibilité d’Exora, notamment d’une perte d’activité, d’une interruption de service, d’une configuration incorrecte ou d’un dysfonctionnement d’un service tiers.</p>
+          <p>L’utilisateur reste responsable de l’administration de son serveur Discord, des permissions accordées au bot, de ses réglages et de la conservation de ses informations importantes. Il lui appartient de vérifier régulièrement ses paramètres et de conserver ses propres sauvegardes lorsque cela est nécessaire.</p>
+          <p>Cette politique ne supprime pas les droits et responsabilités qui ne peuvent pas être exclus ou limités par la loi applicable.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">04</span>
+          <div><h2>Utilisation correcte du service</h2>
+          <p>En utilisant Exora, tu t’engages à respecter les règles de Discord ainsi que les lois applicables. Tu ne dois pas utiliser le bot pour harceler, frauder, menacer, diffuser du contenu illégal, contourner les protections de Discord ou perturber volontairement le service.</p>
+          <p>Tu es responsable des actions réalisées avec les commandes et les fonctionnalités que tu configures sur ton serveur, ainsi que des permissions que tu accordes à Exora.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">05</span>
+          <div><h2>Services externes</h2>
+          <p>Exora dépend en partie de services tiers, notamment Discord, de son API et de son infrastructure d’hébergement. Ces services disposent de leurs propres conditions, règles et périodes d’indisponibilité.</p>
+          <p>Le développeur d’Exora ne contrôle pas ces services et ne peut pas garantir leur disponibilité, leurs modifications ou leur bon fonctionnement.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">06</span>
+          <div><h2>Évolutions et suspension</h2>
+          <p>Le développeur peut mettre à jour, modifier, suspendre ou arrêter tout ou partie d’Exora, temporairement ou définitivement, notamment pour des raisons techniques, de sécurité ou de maintenance.</p>
+          <p>En cas d’utilisation abusive ou susceptible de nuire au service, l’accès à certaines fonctionnalités peut être limité ou suspendu.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">07</span>
+          <div><h2>Modifications de cette politique</h2>
+          <p>Cette politique peut être mise à jour pour refléter les évolutions d’Exora ou de son fonctionnement. La version publiée sur cette page est la version applicable à la date de consultation. Pense à la consulter de temps en temps.</p></div>
+        </section>
+
+        <section>
+          <span className="policy-number">08</span>
+          <div><h2>Une question ou un problème ?</h2>
+          <p>Si tu rencontres un bug ou si tu as une question concernant Exora, tu peux utiliser la rubrique « Problème ? » du site ou contacter le support communautaire lorsqu’il est disponible. Les signalements détaillés aident à identifier et corriger les problèmes.</p></div>
+        </section>
+      </article>
+    </div>
+
+    <footer className="landing-footer policy-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><ExoraAvatar size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique" aria-current="page">Politique d’utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
