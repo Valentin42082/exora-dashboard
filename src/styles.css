@@ -1750,3 +1750,95 @@
   }
   .server-page:not(:has(.dashboard-sidebar)) > .auth-footer { padding-top:12px; }
 }
+
+
+/* Final alignment for the Discord server selection screen */
+.server-page:not(:has(.dashboard-sidebar)) {
+  min-height:100vh;
+  min-height:100svh;
+  padding:24px clamp(18px, 3vw, 42px) 18px;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .selection-header {
+  width:100%;
+  max-width:none;
+  min-height:48px;
+  margin:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.selection-brand-link {
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  color:#f0effb;
+  text-decoration:none;
+  flex:0 0 auto;
+}
+.selection-brand-link > span {
+  font:700 25px 'Space Grotesk';
+  letter-spacing:-1.2px;
+}
+.selection-brand-link:hover { opacity:.9; }
+.server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip {
+  margin-left:auto;
+  flex:0 0 auto;
+  gap:10px;
+  padding:5px 8px 5px 5px;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip button {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 10px;
+  margin-left:3px;
+  border:1px solid rgba(158,169,210,.13);
+  border-radius:8px;
+  background:rgba(255,255,255,.035);
+  color:#c6cbe0;
+  font-size:10px;
+  font-weight:600;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip button:hover {
+  background:rgba(255,255,255,.08);
+  color:#fff;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .selection-header .selection-user-name {
+  display:inline!important;
+  max-width:220px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .server-content:not(.dashboard-content) {
+  width:min(1320px,100%);
+  max-width:1320px;
+  margin:auto;
+  align-self:center;
+  padding:40px 0;
+  text-align:center;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .server-content:not(.dashboard-content) .real-guild-grid {
+  text-align:left;
+}
+.server-page:not(:has(.dashboard-sidebar)) > .auth-footer {
+  width:100%;
+  margin-top:auto;
+  padding:14px 0 0;
+  align-self:flex-start;
+  text-align:left;
+  color:#737c96;
+  font-size:11px;
+}
+@media(max-width:700px) {
+  .server-page:not(:has(.dashboard-sidebar)) { padding:18px 16px 14px; }
+  .server-page:not(:has(.dashboard-sidebar)) > .selection-header { gap:8px; }
+  .selection-brand-link { gap:8px; }
+  .selection-brand-link > span { font-size:22px; }
+  .server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip { gap:6px; padding:4px 6px; }
+  .server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip .selection-user-name { max-width:90px; font-size:10px; }
+  .server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip button { padding:7px; }
+  .server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip button span { display:none; }
+  .server-page:not(:has(.dashboard-sidebar)) > .server-content:not(.dashboard-content) { padding:42px 0; }
+}
