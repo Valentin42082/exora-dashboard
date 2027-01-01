@@ -1842,3 +1842,12 @@
   .server-page:not(:has(.dashboard-sidebar)) > .selection-header .user-chip button span { display:none; }
   .server-page:not(:has(.dashboard-sidebar)) > .server-content:not(.dashboard-content) { padding:42px 0; }
 }
+
+
+/* Dashboard sidebar brand: keep the Exora wordmark white */
+.dashboard-sidebar .brand strong,
+.dashboard-sidebar .brand strong span,
+.dashboard-brand-link strong,
+.dashboard-brand-link strong span {
+  color:#fff !important;
+}
