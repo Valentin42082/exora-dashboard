@@ -17,6 +17,7 @@ function guildIcon(guild) {
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, guilds: [], error: "" });
   const [creatorState, setCreatorState] = useState({ loading: true, isCreator: false, totpEnabled: false, unlocked: false, secret: "", code: "", captchaToken: "", error: "", success: "", overview: null, busy: false, lastActivity: Date.now() });
+  const [expandedDiagnosticGuild, setExpandedDiagnosticGuild] = useState("");
 
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
@@ -138,9 +139,11 @@ export default function App() {
     if (!creatorState.unlocked) return;
     const markActivity = () => setCreatorState(current => ({ ...current, lastActivity: Date.now() }));
     ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.addEventListener(name, markActivity, { passive: true }));
+    const lockOnExit = () => { try { fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin", keepalive: true }); } catch {} };
+    window.addEventListener("pagehide", lockOnExit);
     const heartbeat = window.setInterval(async () => {
       if (Date.now() - creatorState.lastActivity >= 30 * 60 * 1000) {
-        try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin" }); } catch {}
+        try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin", keepalive: true }); } catch {}
         setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session verrouillée après 30 minutes sans activité." }));
         setSelectedGuild(null);
         setApiState({ loading: false, error: "", data: null });
@@ -162,6 +165,7 @@ export default function App() {
     return () => {
       ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.removeEventListener(name, markActivity));
       window.clearInterval(heartbeat);
+      window.removeEventListener("pagehide", lockOnExit);
     };
   }, [creatorState.unlocked, creatorState.lastActivity]);
   useEffect(() => {
@@ -193,7 +197,12 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      if (window.location.pathname === "/createur" || window.location.pathname === "/createur/") {
+      const stayingInCreator = window.location.pathname === "/createur" || window.location.pathname === "/createur/";
+      if (!stayingInCreator && activePage === "creator" && creatorState.unlocked) {
+        try { fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin", keepalive: true }); } catch {}
+        setCreatorState(current => ({ ...current, unlocked: false, overview: null, captchaToken: "", code: "" }));
+      }
+      if (stayingInCreator) {
         setSelectedGuild(null);
         setApiState({ loading: false, error: "", data: null });
         setActivePage("creator");
@@ -216,7 +225,7 @@ export default function App() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [auth.guilds]);
+  }, [auth.guilds, activePage, creatorState.unlocked]);
 
   useEffect(() => {
     if (!auth.authenticated || !creatorState.isCreator || !creatorState.unlocked) return;
@@ -392,6 +401,8 @@ export default function App() {
     window.history.pushState({}, "", "/createur");
   }
   function openCreatorServer(server) {
+    // Quitter le Centre de contrôle verrouille immédiatement la session TOTP.
+    void lockCreator();
     const guild = { id: String(server.id), name: server.name, icon: server.icon || null, owner: true };
     setSelectedGuild(guild);
     setActivePage("overview");
@@ -2599,9 +2610,16 @@ export default function App() {
           <div className="creator-servers-heading"><div><h4>Serveurs connectés</h4><p>Ouvre un dashboard pour consulter sa configuration et ses problèmes.</p></div><button className="refresh-button" onClick={loadCreatorOverview}><RefreshCw size={14}/> Actualiser</button></div>
           <div className="creator-server-list">
             {(creatorState.overview?.servers || []).map(server => <article className="creator-server-card" key={server.id}>
-              <div className="creator-server-identity">{server.icon ? <img src={server.icon} alt=""/> : <span>{server.name.slice(0,1).toUpperCase()}</span>}<div><strong>{server.name}</strong><small>{server.member_count.toLocaleString("fr-FR")} membres · ID {server.id}</small></div></div>
-              <div className="creator-server-health"><span className={server.status === "ok" ? "creator-health-dot ok" : "creator-health-dot warning"}></span>{server.status === "ok" ? "Aucun problème détecté" : server.issues.length + " problème(s)"}</div>
+              <div className="creator-server-identity creator-server-id-row">
+                <div><button className={"creator-server-id " + (server.status === "ok" ? "ok" : "warning")} onClick={() => setExpandedDiagnosticGuild(current => current === server.id ? "" : server.id)} aria-expanded={expandedDiagnosticGuild === server.id} title="Afficher les diagnostics du serveur">{server.id}</button><small>{server.member_count.toLocaleString("fr-FR")} membres</small></div>
+                <span className={"creator-health-label " + (server.status === "ok" ? "ok" : "warning")}>{server.status === "ok" ? "Fonctionnel" : (server.issues?.length || 0) + " problème(s)"}</span>
+              </div>
               {server.issues?.length > 0 && <ul className="creator-issues">{server.issues.map((issue,index) => <li key={index}>{issue.message}</li>)}</ul>}
+              {expandedDiagnosticGuild === server.id && <div className="creator-diagnostics">
+                <h5>Diagnostics et logs récents</h5>
+                {server.issues?.length > 0 && <div className="creator-diagnostic-block"><strong>Problèmes détectés</strong>{server.issues.map((issue,index) => <p key={index}>{issue.message}</p>)}</div>}
+                {(server.diagnostic_logs || []).length ? <ul className="creator-diagnostic-logs">{server.diagnostic_logs.map((entry,index) => <li key={index}><time>{entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString("fr-FR") : "Date inconnue"}</time><strong>{entry.category || "Journal"}</strong><span>{entry.message || "Événement enregistré"}</span>{entry.user_id && <small>Membre : {entry.user_id}</small>}</li>)}</ul> : <p className="creator-no-logs">Aucun log de sécurité ou de modération enregistré pour ce serveur.</p>}
+              </div>}
               <button className="primary-button" onClick={() => openCreatorServer(server)}>Ouvrir le dashboard <ArrowRight size={15}/></button>
             </article>)}
             {!creatorState.overview?.servers?.length && <div className="creator-empty">Aucun serveur détecté pour le moment.</div>}
