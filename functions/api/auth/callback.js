@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
 
   const clearState = clearCookie("exora_oauth_state");
   if (!code || !returnedState || !savedState || savedState.state !== returnedState || Date.now() - savedState.createdAt > 10 * 60 * 1000) {
-    return redirect("/?auth_error=state", { "Set-Cookie": clearState });
+    return redirect("/dashboard?auth_error=state", { "Set-Cookie": clearState });
   }
 
   const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
@@ -25,7 +25,7 @@ export async function onRequestGet({ request, env }) {
 
   const tokens = await tokenResponse.json();
   if (!tokenResponse.ok || !tokens.access_token) {
-    return redirect("/?auth_error=token", { "Set-Cookie": clearState });
+    return redirect("/dashboard?auth_error=token", { "Set-Cookie": clearState });
   }
 
   const session = await seal({
@@ -34,7 +34,7 @@ export async function onRequestGet({ request, env }) {
     expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000,
   }, env.SESSION_SECRET);
 
-  return redirect("/", {
+  return redirect("/dashboard", {
     "Set-Cookie": [
       setCookie("exora_session", session, tokens.expires_in || 3600),
       clearState,
