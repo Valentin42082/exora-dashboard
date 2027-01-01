@@ -1628,3 +1628,21 @@
 @media(prefers-reduced-motion:reduce) {
   .landing-float-top,.landing-float-bottom,.landing-dash-preview::before { animation:none!important; }
 }
+
+/* Avatar Discord actuel du bot Exora */
+.brand-mark .exora-live-avatar,
+.landing-brand-mark .exora-live-avatar {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover;
+  border-radius:inherit;
+}
+.landing-glow-ball .exora-live-avatar {
+  display:block;
+  width:112px!important;
+  height:112px!important;
+  object-fit:cover;
+  border-radius:32px;
+  box-shadow:0 12px 42px rgba(0,0,0,.24);
+}
