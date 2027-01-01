@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Bot, Check, ChevronRight, ChevronLeft, LogOut, RefreshCw, Search, ShieldCheck, Server, Sparkles, Users, Plus, Trash2, LayoutDashboard, ClipboardList, AlertTriangle, Settings, Package, Zap, MessageSquare, Gift, Trophy, Clock, Tags, Send, CalendarDays, Cake, Medal, Pencil, Code, MessageSquareText } from "lucide-react";
 
+const ROUTE_TO_PAGE = { configuration: "moderation-config", "logs-actions": "moderation-logs", infractions: "moderation-infractions", "actions-automatiques": "moderation-automatic" };
+const PAGE_TO_ROUTE = { "moderation-config": "configuration", "moderation-logs": "logs-actions", "moderation-infractions": "infractions", "moderation-automatic": "actions-automatiques" };
+
 function avatarUrl(user) {
   if (!user?.avatar) return null;
   const extension = user.avatar.startsWith("a_") ? "gif" : "png";
@@ -13,6 +16,7 @@ function guildIcon(guild) {
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, guilds: [], error: "" });
+  const [creatorState, setCreatorState] = useState({ loading: true, isCreator: false, totpEnabled: false, unlocked: false, secret: "", code: "", captchaToken: "", error: "", success: "", overview: null, busy: false, lastActivity: Date.now() });
   const [selectedGuild, setSelectedGuild] = useState(null);
   const [apiState, setApiState] = useState({ loading: false, error: "", data: null });
   const [savingModule, setSavingModule] = useState("");
@@ -85,7 +89,12 @@ export default function App() {
 
   useEffect(() => { loadSession(); }, []);
   useEffect(() => {
-    if (!auth.authenticated || !auth.guilds.length) return;
+    if (!auth.authenticated) return;
+    if (window.location.pathname === "/createur" || window.location.pathname === "/createur/") {
+      setActivePage("creator");
+      return;
+    }
+    if (!auth.guilds.length) return;
     const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
     if (!match) return;
     const guild = auth.guilds.find(item => String(item.id) === match[1]);
@@ -93,12 +102,20 @@ export default function App() {
       window.history.replaceState({}, "", "/");
       return;
     }
+    const routePage = match[2] || "overview";
     setSelectedGuild(current => current?.id === guild.id ? current : guild);
-    setActivePage(match[2] || "overview");
+    setActivePage(ROUTE_TO_PAGE[routePage] || routePage);
+    if (ROUTE_TO_PAGE[routePage]) setModerationTab(ROUTE_TO_PAGE[routePage].replace("moderation-", ""));
   }, [auth.authenticated, auth.guilds]);
 
   useEffect(() => {
     const handlePopState = () => {
+      if (window.location.pathname === "/createur" || window.location.pathname === "/createur/") {
+        setSelectedGuild(null);
+        setApiState({ loading: false, error: "", data: null });
+        setActivePage("creator");
+        return;
+      }
       const match = window.location.pathname.match(/^\/serveur\/(\d{15,22})(?:\/([a-z0-9-]+))?\/?$/i);
       if (!match) {
         setSelectedGuild(null);
@@ -108,8 +125,10 @@ export default function App() {
       }
       const guild = auth.guilds.find(item => String(item.id) === match[1]);
       if (!guild) return;
+      const routePage = match[2] || "overview";
       setSelectedGuild(guild);
-      setActivePage(match[2] || "overview");
+      setActivePage(ROUTE_TO_PAGE[routePage] || routePage);
+      if (ROUTE_TO_PAGE[routePage]) setModerationTab(ROUTE_TO_PAGE[routePage].replace("moderation-", ""));
       setApiState({ loading: false, error: "", data: null });
     };
     window.addEventListener("popstate", handlePopState);
@@ -206,10 +225,18 @@ export default function App() {
   }
   function navigatePage(page) {
     setActivePage(page);
+    if (page.startsWith("moderation-")) setModerationTab(page.replace("moderation-", ""));
     if (selectedGuild) {
-      const suffix = page === "overview" ? "" : "/" + page;
+      const slug = PAGE_TO_ROUTE[page] || page;
+      const suffix = page === "overview" ? "" : "/" + slug;
       window.history.pushState({}, "", "/serveur/" + encodeURIComponent(selectedGuild.id) + suffix);
     }
+  }
+  function openCreator() {
+    setSelectedGuild(null);
+    setApiState({ loading: false, error: "", data: null });
+    setActivePage("creator");
+    window.history.pushState({}, "", "/createur");
   }
 
   async function loadMembers(options = {}) {
@@ -1373,10 +1400,10 @@ export default function App() {
         </div>
         <div className="nav-group"><div className="nav-label">MODÉRATION</div>
           <button type="button" className={activePage === "advanced-stats" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("advanced-stats")}><ClipboardList size={17}/> Statistiques & courbes</button>
-          <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-config"); setModerationTab("config"); }}><Settings size={17}/> Configuration</button>
-          <button type="button" className={activePage === "moderation-logs" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-logs"); setModerationTab("logs"); }}><ClipboardList size={17}/> Logs des actions</button>
-          <button type="button" className={activePage === "moderation-infractions" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-infractions"); setModerationTab("infractions"); }}><AlertTriangle size={17}/> Infractions</button>
-          <button type="button" className={activePage === "moderation-automatic" ? "nav-item active" : "nav-item"} onClick={() => { setActivePage("moderation-automatic"); setModerationTab("automatic"); }}><Zap size={17}/> Actions automatiques</button>
+          <button type="button" className={activePage === "moderation-config" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("moderation-config")}><Settings size={17}/> Configuration</button>
+          <button type="button" className={activePage === "moderation-logs" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("moderation-logs")}><ClipboardList size={17}/> Logs des actions</button>
+          <button type="button" className={activePage === "moderation-infractions" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("moderation-infractions")}><AlertTriangle size={17}/> Infractions</button>
+          <button type="button" className={activePage === "moderation-automatic" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("moderation-automatic")}><Zap size={17}/> Actions automatiques</button>
         </div>
         <div className="nav-group"><div className="nav-label">GESTION</div>
           <button type="button" className={activePage === "modules" ? "nav-item active" : "nav-item"} onClick={() => navigatePage("modules")}><Package size={17}/> Modules</button>
