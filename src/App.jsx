@@ -158,7 +158,7 @@ export default function App() {
           window.history.replaceState({}, "", "/createur");
         }
       } catch {}
-    }, 60 * 1000);
+    }, 30 * 1000);
     return () => {
       ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.removeEventListener(name, markActivity));
       window.clearInterval(heartbeat);
