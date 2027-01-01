@@ -1437,3 +1437,117 @@
 .selection-home-brand{position:absolute;top:24px;left:28px;display:flex;align-items:center;gap:11px;color:#fff;font:700 22px 'Space Grotesk';z-index:10}.selection-home-brand .brand-mark{width:37px;height:37px}.selection-home-brand strong span{color:#9a7aff}
 @media(max-width:900px){.landing-hero{grid-template-columns:1fr;gap:10px;padding-top:65px}.landing-hero-copy{max-width:680px}.landing-visual{height:480px}.landing-feature-grid{grid-template-columns:repeat(2,1fr)}.landing-cta{margin-left:24px;margin-right:24px}}
 @media(max-width:600px){.landing-header{height:70px;padding:0 18px}.landing-brand{font-size:22px}.landing-brand-mark{width:37px;height:37px}.landing-nav{gap:7px}.landing-invite,.landing-dashboard{min-height:39px;padding:0 10px;font-size:10px}.landing-hero{padding:52px 21px 55px}.landing-hero h1{font-size:54px;letter-spacing:-2.8px}.landing-hero-copy>p{font-size:13px}.landing-visual{height:390px;margin:0 -10px}.landing-glow-ball{width:130px;height:130px;top:24px}.landing-glow-ball>svg{width:56px}.orbit-one{width:330px;height:250px}.orbit-two{width:270px;height:350px}.landing-dash-preview{height:220px;bottom:15px;width:96%}.landing-float-top{top:130px;right:-4px}.landing-float-bottom{bottom:53px;left:-2px}.landing-float-card{padding:8px}.landing-float-card strong{font-size:9px}.landing-features{padding:55px 20px 65px}.landing-feature-grid{grid-template-columns:1fr;gap:10px;margin-top:28px}.landing-feature-card{min-height:190px}.landing-cta{margin:0 18px 50px;padding:24px;flex-wrap:wrap}.landing-cta-orb{width:55px;height:55px;flex-basis:55px}.landing-cta h2{font-size:23px}.landing-cta>.landing-invite{width:100%}.landing-footer{padding:25px 20px;flex-wrap:wrap;gap:18px}.landing-footer nav{order:3;width:100%;margin:0;gap:17px;flex-wrap:wrap}.landing-footer>small{margin-left:auto;font-size:9px}.selection-home-brand{top:15px;left:16px}}
+
+
+/* Landing page motion and alternating feature rows */
+@keyframes exora-community-flight {
+  0%, 12% { transform: translate(0,0) scale(1); }
+  42%, 52% { transform: translate(-112px,126px) scale(.91); }
+  78%, 100% { transform: translate(0,0) scale(1); }
+}
+@keyframes exora-protection-flight {
+  0%, 12% { transform: translate(0,0) scale(1); }
+  42%, 52% { transform: translate(112px,-126px) scale(1.09); }
+  78%, 100% { transform: translate(0,0) scale(1); }
+}
+@keyframes exora-control-shimmer {
+  0%, 34%, 100% { opacity: 0; transform: translateX(-130%) skewX(-18deg); }
+  43%, 58% { opacity: .8; }
+  72% { opacity: 0; transform: translateX(130%) skewX(-18deg); }
+}
+@keyframes exora-control-vibrate {
+  0%, 38%, 58%, 100% { transform: translateX(-50%) rotate(-3deg); }
+  42% { transform: translateX(calc(-50% - 2px)) rotate(-3.35deg); }
+  45% { transform: translateX(calc(-50% + 2px)) rotate(-2.7deg); }
+  48% { transform: translateX(calc(-50% - 1px)) rotate(-3.2deg); }
+  51% { transform: translateX(-50%) rotate(-3deg); }
+}
+.landing-visual { perspective: 1000px; }
+.landing-float-top { animation: exora-community-flight 8s cubic-bezier(.45,0,.35,1) infinite; }
+.landing-float-bottom { animation: exora-protection-flight 8s cubic-bezier(.45,0,.35,1) infinite; }
+.landing-dash-preview {
+  animation: exora-control-vibrate 8s ease-in-out infinite;
+  isolation: isolate;
+}
+.landing-dash-preview::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -20%;
+  bottom: -20%;
+  left: -45%;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(90deg,transparent,rgba(190,174,255,.2),rgba(255,255,255,.48),rgba(164,147,255,.18),transparent);
+  filter: blur(2px);
+  animation: exora-control-shimmer 8s ease-in-out infinite;
+}
+.landing-glow-ball { animation: exora-logo-float 5s ease-in-out infinite; }
+@keyframes exora-logo-float {
+  0%,100% { transform: translate(-50%,0) rotate(-2deg); }
+  50% { transform: translate(-50%,-12px) rotate(2deg); }
+}
+.landing-reveal {
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1);
+}
+.landing-reveal.is-visible { opacity: 1; transform: translateY(0); }
+.landing-feature-list { display:grid; gap:17px; max-width:1020px; margin:48px auto 0; }
+.landing-feature-row {
+  min-height:156px;
+  display:grid;
+  grid-template-columns:minmax(230px, .9fr) 54px minmax(280px, 1.1fr);
+  align-items:center;
+  gap:30px;
+  padding:24px 36px;
+  border:1px solid rgba(177,168,230,.13);
+  border-radius:18px;
+  background:linear-gradient(110deg,rgba(24,29,49,.92),rgba(13,17,30,.96));
+  box-shadow:0 15px 40px rgba(0,0,0,.12);
+  transition:border-color .25s, transform .25s, background .25s;
+}
+.landing-feature-row:hover { transform:translateY(-3px); border-color:rgba(166,143,255,.38); background:linear-gradient(110deg,rgba(32,36,62,.96),rgba(15,21,39,.98)); }
+.landing-feature-row.reverse { grid-template-columns:minmax(280px,1.1fr) 54px minmax(230px,.9fr); }
+.landing-feature-name { display:flex; align-items:center; gap:19px; }
+.landing-feature-name h3 { margin:0; color:#f5f2ff; font:650 clamp(18px,2.1vw,24px)/1.16 'Space Grotesk',sans-serif; letter-spacing:-.6px; }
+.feature-icon { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center; border-radius:17px; }
+.feature-icon.feature-purple { background:#8c75ff24; color:#b9a5ff; }
+.feature-icon.feature-blue { background:#4b9bff24; color:#81baff; }
+.feature-icon.feature-pink { background:#ee73ad24; color:#ff9bc7; }
+.feature-icon.feature-gold { background:#e8b65b24; color:#f5ce83; }
+.landing-feature-row p { margin:0; color:#aab1c8; font-size:14px; line-height:1.85; max-width:470px; }
+.landing-feature-arrow { display:grid; place-items:center; color:#9d89ff; }
+.landing-feature-row.reverse .landing-feature-arrow { transform:rotate(0deg); }
+@media(max-width:700px) {
+  .landing-float-top { animation-name:exora-community-flight-mobile; }
+  .landing-float-bottom { animation-name:exora-protection-flight-mobile; }
+  @keyframes exora-community-flight-mobile {
+    0%,12% { transform:translate(0,0) scale(.92); }
+    42%,52% { transform:translate(-38px,72px) scale(.84); }
+    78%,100% { transform:translate(0,0) scale(.92); }
+  }
+  @keyframes exora-protection-flight-mobile {
+    0%,12% { transform:translate(0,0) scale(.92); }
+    42%,52% { transform:translate(38px,-72px) scale(1); }
+    78%,100% { transform:translate(0,0) scale(.92); }
+  }
+  .landing-feature-list { gap:11px; margin-top:28px; }
+  .landing-feature-row,.landing-feature-row.reverse {
+    min-height:0;
+    grid-template-columns:1fr 30px 1.15fr;
+    gap:10px;
+    padding:17px 13px;
+  }
+  .landing-feature-name { gap:9px; }
+  .feature-icon { width:39px; height:39px; flex-basis:39px; border-radius:12px; }
+  .feature-icon svg { width:20px; height:20px; }
+  .landing-feature-name h3 { font-size:14px; letter-spacing:-.3px; }
+  .landing-feature-row p { font-size:10px; line-height:1.6; }
+  .landing-feature-arrow svg { width:17px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .landing-float-top,.landing-float-bottom,.landing-dash-preview,.landing-glow-ball,.landing-dash-preview::after { animation:none!important; }
+  .landing-reveal { opacity:1; transform:none; transition:none; }
+  .landing-feature-row { transition:none; }
+}
