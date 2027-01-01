@@ -2637,7 +2637,7 @@ export default function App() {
 
 function LandingPage() {
   const login = () => { window.location.href = "/dashboard"; };
-  const invite = "https://discord.com/oauth2/authorize?client_id=TON_CLIENT_ID&permissions=8&scope=bot%20applications.commands";
+  const invite = "/api/bot/invite";
   return <main className="landing-page">
     <header className="landing-header">
       <a className="landing-brand" href="/" aria-label="Exora, accueil"><span className="landing-brand-mark"><Bot size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
