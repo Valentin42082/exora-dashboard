@@ -1579,7 +1579,7 @@ export default function App() {
       <button className="discord-login" onClick={login}><DiscordMark/> Continuer avec Discord <ArrowRight size={17}/></button>
       <div className="auth-security"><ShieldCheck size={15}/> Connexion sécurisée via Discord OAuth2</div>
     </section>
-    <footer className="auth-footer">© 2026 Exora · Control Center</footer>
+    <footer className="auth-footer">© 2027 Exora · Control Center</footer>
   </main>;
 
   return <main className="auth-page server-page">
@@ -1636,7 +1636,7 @@ export default function App() {
         <button className="icon-btn" type="button" onClick={logout} title="Se déconnecter"><LogOut size={15}/></button>
       </div></div>
     </aside>}
-    <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand"}><div className="brand-mark"><ExoraAvatar size={23}/></div><span>exora<span className="brand-dot">.</span></span><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span>{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter"><LogOut size={15}/></button></div></header>
+    <header className={apiState.data ? "auth-brand dashboard-brand" : "auth-brand selection-header"}><a className="selection-brand-link" href="/" aria-label="Retour à la présentation d’Exora"><div className="brand-mark"><ExoraAvatar size={23}/></div><span>exora<span className="brand-dot">.</span></span></a><div className="user-chip">{avatarUrl(auth.user) ? <img src={avatarUrl(auth.user)} alt=""/> : <span className="user-fallback">{(auth.user?.username || "D")[0].toUpperCase()}</span>}<span className="selection-user-name">{auth.user?.globalName || auth.user?.username}</span><button onClick={logout} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={15}/><span>Déconnexion</span></button></div></header>
     <section className={apiState.data ? "server-content dashboard-content" : "server-content"}>
       {!apiState.data && activePage !== "creator" && <>
       <div className="eyebrow">CONNEXION RÉUSSIE</div>
