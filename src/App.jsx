@@ -1565,7 +1565,7 @@ export default function App() {
 
   if (window.location.pathname === "/") return <LandingPage />;
 
-  if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><Bot size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
+  if (auth.loading) return <main className="auth-page"><div className="auth-card loading-card"><div className="brand-mark"><ExoraAvatar size={24}/></div><div className="loader"/><h1>Préparation de ton espace</h1><p>Vérification de ta connexion Discord…</p></div></main>;
 
   if (!auth.authenticated) return <main className="auth-page">
     <div className="auth-glow auth-glow-a"/><div className="auth-glow auth-glow-b"/>
