@@ -323,7 +323,7 @@ export default function App() {
         token: "Discord n'a pas accepté l'échange OAuth2. Vérifie les identifiants et l'URL de redirection.",
       };
       setAuth(current => ({ ...current, error: messages[error] || "La connexion Discord a échoué." }));
-      window.history.replaceState({}, "", "/");
+      window.history.replaceState({}, "", "/dashboard");
     }
   }, []);
 
@@ -2632,6 +2632,44 @@ export default function App() {
       {activePage !== "creator" && <div className="auth-security"><ShieldCheck size={15}/> Tes identifiants Discord ne sont jamais affichés sur le site.</div>}
     </section>
     <footer className="auth-footer">© 2026 Exora · Control Center</footer>
+  </main>;
+}
+
+function LandingPage() {
+  const login = () => { window.location.href = "/dashboard"; };
+  const invite = "https://discord.com/oauth2/authorize?client_id=TON_CLIENT_ID&permissions=8&scope=bot%20applications.commands";
+  return <main className="landing-page">
+    <header className="landing-header">
+      <a className="landing-brand" href="/" aria-label="Exora, accueil"><span className="landing-brand-mark"><Bot size={24}/></span><span>exora<span className="brand-dot">.</span></span></a>
+      <nav className="landing-nav"><a className="landing-invite" href={invite} target="_blank" rel="noreferrer">Ajouter le bot <ArrowRight size={16}/></a><button className="landing-dashboard" onClick={login}>Dashboard <ArrowRight size={16}/></button></nav>
+    </header>
+    <section className="landing-hero">
+      <div className="landing-hero-copy">
+        <div className="landing-kicker"><span/> LE BOT DISCORD QUI FAIT LA DIFFÉRENCE</div>
+        <h1>Ton serveur.<br/><em>Tes règles.</em><br/>Un seul bot.</h1>
+        <p>Avec Exora, donne à ton serveur les outils pour grandir, rassembler et rester organisé. La gestion devient simple, la communauté fait le reste.</p>
+        <div className="landing-hero-actions"><a className="landing-invite landing-primary" href={invite} target="_blank" rel="noreferrer">Ajouter Exora à Discord <ArrowRight size={17}/></a><button className="landing-secondary" onClick={login}>Découvrir le dashboard</button></div>
+        <div className="landing-trust"><span><ShieldCheck size={15}/> Gestion centralisée</span><span><Zap size={15}/> Simple à configurer</span></div>
+      </div>
+      <div className="landing-visual" aria-label="Illustration du tableau de bord Exora">
+        <div className="landing-orbit orbit-one"/><div className="landing-orbit orbit-two"/>
+        <div className="landing-glow-ball"><Bot size={72}/><Sparkles className="landing-spark" size={25}/></div>
+        <div className="landing-float-card landing-float-top"><span className="landing-mini-icon"><Users size={17}/></span><span><strong>Communauté</strong><small>Tout ton serveur réuni</small></span><i/></div>
+        <div className="landing-float-card landing-float-bottom"><span className="landing-mini-icon purple"><ShieldCheck size={17}/></span><span><strong>Protection active</strong><small>Ton serveur sous contrôle</small></span><i/></div>
+        <div className="landing-dash-preview"><div className="preview-top"><span/><span/><span/><b>EXORA CONTROL</b></div><div className="preview-body"><div className="preview-side"><i/><i/><i/><i/></div><div className="preview-main"><strong>Vue d'ensemble</strong><small>Bienvenue sur ton espace serveur</small><div className="preview-stats"><span/><span/><span/></div><div className="preview-chart"><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="preview-lines"><i/><i/><i/></div></div></div></div>
+      </div>
+    </section>
+    <section className="landing-features">
+      <div className="landing-section-heading"><span>TOUT AU MÊME ENDROIT</span><h2>Plus de possibilités.<br/><em>Moins de complications.</em></h2><p>Les outils essentiels pour faire vivre et protéger ta communauté.</p></div>
+      <div className="landing-feature-grid">
+        <article className="landing-feature-card feature-purple"><div><ShieldCheck size={24}/></div><h3>Modération & sécurité</h3><p>Garde un espace sain grâce aux outils de modération et aux protections automatiques.</p><span className="feature-art-shield"><ShieldCheck size={92}/></span></article>
+        <article className="landing-feature-card feature-blue"><div><Users size={24}/></div><h3>Une communauté active</h3><p>Fais participer tes membres avec les niveaux, événements, anniversaires et classements.</p><span className="feature-art-users"><Users size={94}/></span></article>
+        <article className="landing-feature-card feature-pink"><div><MessageSquare size={24}/></div><h3>Des outils personnalisés</h3><p>Configure tes commandes, tes réactions et tes espaces d'échange selon ton serveur.</p><span className="feature-art-chat"><MessageSquare size={90}/></span></article>
+        <article className="landing-feature-card feature-gold"><div><Sparkles size={24}/></div><h3>Une gestion simplifiée</h3><p>Retrouve tes réglages et tes statistiques dans un dashboard clair et centralisé.</p><span className="feature-art-spark"><Sparkles size={96}/></span></article>
+      </div>
+    </section>
+    <section className="landing-cta"><div className="landing-cta-orb"><Bot size={42}/></div><div><span>PRÊT À PASSER À LA SUITE ?</span><h2>Fais une place à Exora<br/>sur ton serveur.</h2><p>Quelques clics suffisent pour commencer.</p></div><a className="landing-invite landing-primary" href={invite} target="_blank" rel="noreferrer">Ajouter Exora <ArrowRight size={17}/></a></section>
+    <footer className="landing-footer"><a className="landing-footer-brand" href="/"><span className="landing-brand-mark"><Bot size={23}/></span><strong>exora<span>.</span></strong></a><nav><a href="/politique">Politique d'utilisation</a><a href="/commandes">Commandes</a><a href="/aide">Problème ?</a></nav><small>© 2027 Exora. Tous droits réservés.</small></footer>
   </main>;
 }
 
