@@ -88,6 +88,39 @@ export default function App() {
   }
 
   useEffect(() => { loadSession(); }, []);
+
+  useEffect(() => {
+    if (!auth.authenticated) return;
+    let cancelled = false;
+    fetch("/api/exora/creator/status", { credentials: "same-origin", cache: "no-store" })
+      .then(response => response.json().then(data => ({ response, data })))
+      .then(({ data }) => {
+        if (cancelled) return;
+        setCreatorState(current => ({ ...current, loading: false, isCreator: !!data.is_creator, totpEnabled: !!data.totp_enabled }));
+      })
+      .catch(() => { if (!cancelled) setCreatorState(current => ({ ...current, loading: false })); });
+    return () => { cancelled = true; };
+  }, [auth.authenticated]);
+
+  useEffect(() => {
+    if (!creatorState.unlocked) return;
+    const markActivity = () => setCreatorState(current => ({ ...current, lastActivity: Date.now() }));
+    ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.addEventListener(name, markActivity, { passive: true }));
+    const heartbeat = window.setInterval(async () => {
+      if (Date.now() - creatorState.lastActivity >= 30 * 60 * 1000) {
+        setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session verrouillée après 30 minutes sans activité." }));
+        return;
+      }
+      try {
+        const response = await fetch("/api/exora/creator/security/heartbeat", { method: "POST", credentials: "same-origin", cache: "no-store" });
+        if (response.status === 401) setCreatorState(current => ({ ...current, unlocked: false, overview: null, error: "Session expirée. Vérifie à nouveau ton identité." }));
+      } catch {}
+    }, 60 * 1000);
+    return () => {
+      ["pointerdown", "keydown", "touchstart", "scroll"].forEach(name => window.removeEventListener(name, markActivity));
+      window.clearInterval(heartbeat);
+    };
+  }, [creatorState.unlocked, creatorState.lastActivity]);
   useEffect(() => {
     if (!auth.authenticated) return;
     if (window.location.pathname === "/createur" || window.location.pathname === "/createur/") {
@@ -216,6 +249,55 @@ export default function App() {
 
   const login = () => { window.location.href = "/api/auth/login"; };
   const logout = () => { window.location.href = "/api/auth/logout"; };
+
+  async function startCreatorSetup() {
+    setCreatorState(current => ({ ...current, busy: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/creator/security/setup/start", { method: "POST", credentials: "same-origin" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Impossible de préparer la double authentification.");
+      setCreatorState(current => ({ ...current, busy: false, secret: data.secret, success: "Ajoute cette clé à ton application d'authentification, puis confirme le code à six chiffres." }));
+    } catch (error) { setCreatorState(current => ({ ...current, busy: false, error: error.message })); }
+  }
+
+  async function confirmCreatorSetup() {
+    setCreatorState(current => ({ ...current, busy: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/creator/security/setup/confirm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: creatorState.code }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Code de vérification incorrect.");
+      setCreatorState(current => ({ ...current, busy: false, totpEnabled: true, secret: "", code: "", success: "Double authentification activée. Tu peux maintenant déverrouiller le Centre de contrôle." }));
+    } catch (error) { setCreatorState(current => ({ ...current, busy: false, error: error.message })); }
+  }
+
+  async function unlockCreator() {
+    setCreatorState(current => ({ ...current, busy: true, error: "", success: "" }));
+    try {
+      const response = await fetch("/api/exora/creator/security/unlock", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: creatorState.code, captcha_token: creatorState.captchaToken }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Déverrouillage refusé.");
+      setCreatorState(current => ({ ...current, busy: false, unlocked: true, code: "", captchaToken: "", error: "", success: "", lastActivity: Date.now() }));
+      await loadCreatorOverview();
+      if (window.turnstile && window.creatorTurnstileWidget) window.turnstile.reset(window.creatorTurnstileWidget);
+    } catch (error) {
+      setCreatorState(current => ({ ...current, busy: false, error: error.message }));
+      if (window.turnstile && window.creatorTurnstileWidget) window.turnstile.reset(window.creatorTurnstileWidget);
+    }
+  }
+
+  async function loadCreatorOverview() {
+    try {
+      const response = await fetch("/api/exora/creator/overview", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Chargement des diagnostics impossible.");
+      setCreatorState(current => ({ ...current, overview: data, error: "" }));
+    } catch (error) { setCreatorState(current => ({ ...current, error: error.message })); }
+  }
+
+  async function lockCreator() {
+    try { await fetch("/api/exora/creator/security/lock", { method: "POST", credentials: "same-origin" }); } catch {}
+    setCreatorState(current => ({ ...current, unlocked: false, overview: null, captchaToken: "", code: "", success: "Centre de contrôle verrouillé." }));
+  }
   function openGuild(guild) {
     setSelectedGuild(guild);
     setActivePage("overview");
